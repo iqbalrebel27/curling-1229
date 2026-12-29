@@ -348,9 +348,10 @@ function drawCrowd(y, flip){
   }
 }
 function drawSheet(){
-  // arena floor + boards
+  // arena floor + clean boards (no crowd-dot noise: the ice is the stage)
   ctx.fillStyle='#123c55'; ctx.fillRect(0,64,W,H-64);
-  drawCrowd(96); drawCrowd(626);
+  ctx.fillStyle='#f2c14e'; ctx.fillRect(0,104,W,5); ctx.fillRect(0,612,W,5);
+  ctx.fillStyle='rgba(255,255,255,0.10)'; ctx.fillRect(0,109,W,9); ctx.fillRect(0,617,W,9);
   // ice
   const ice = ctx.createLinearGradient(0,SHEET.y,0,SHEET.y+SHEET.h);
   ice.addColorStop(0,'#eaf6fd'); ice.addColorStop(0.5,'#d8effc'); ice.addColorStop(1,'#eaf6fd');
@@ -370,7 +371,7 @@ function drawSheet(){
   ctx.beginPath(); ctx.moveTo(SHEET.x+10,CY); ctx.lineTo(SHEET.x+SHEET.w-10,CY); ctx.stroke();
   ctx.strokeStyle='#d92b3a'; ctx.lineWidth=7;
   for(const hx of [HOG_NEAR,HOG_FAR]){ ctx.beginPath(); ctx.moveTo(hx,SIDE_TOP); ctx.lineTo(hx,SIDE_BOT); ctx.stroke(); }
-  text('HOG LINE', HOG_FAR, SIDE_TOP+16, 17, '#a01c28');
+  text('HOG LINE', HOG_FAR-10, SIDE_TOP+16, 17, '#a01c28', 'right');
   ctx.strokeStyle='rgba(30,90,140,0.7)'; ctx.lineWidth=4;
   ctx.beginPath(); ctx.moveTo(BUTTON.x,SIDE_TOP); ctx.lineTo(BUTTON.x,SIDE_BOT); ctx.stroke();   // tee line
   ctx.beginPath(); ctx.moveTo(BACK,SIDE_TOP); ctx.lineTo(BACK,SIDE_BOT); ctx.stroke();           // back line
@@ -463,6 +464,108 @@ function drawSweepers(){
   drawFigure(st.x+42, st.y-54, st.team, 1.05, sweeping?'sweep':'broomUp');
   drawFigure(st.x+42, st.y+60, st.team, 1.05, sweeping?'sweep':'broomUp');
   if(sweeping) text('SWEEP!', st.x+44, st.y-118, 30, TEAMS[st.team].dark);
+}
+/* ---------- SWEEP CAM: ground-level chase camera while sweeping ----------
+   The broom decides, so the camera drops to the ice: giant stone in the
+   foreground, both sweepers chasing it down, the house huge on the horizon.
+   Press C to stay top-down instead. Same state, same physics — only the
+   camera moves. */
+let sweepCamOff=false;
+function drawBigSweeper(x,y,team,flip){
+  const bob=Math.abs(Math.sin(G.time*9+x))*7, sway=Math.sin(G.time*17+x)*0.34;
+  ctx.save(); ctx.translate(x,y-bob); ctx.scale(flip?-2.7:2.7,2.7);
+  ctx.fillStyle='rgba(18,60,85,0.30)'; ctx.beginPath(); ctx.ellipse(4,38,24,7,0,0,6.29); ctx.fill();
+  // running legs, one sliding forward
+  ctx.strokeStyle='#2c3e50'; ctx.lineWidth=9; ctx.lineCap='round';
+  ctx.beginPath(); ctx.moveTo(-4,14); ctx.lineTo(-20,34); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(6,14); ctx.lineTo(22,30); ctx.stroke();
+  ctx.fillStyle='#ecf0f1'; rr(-30,32,17,7,3); ctx.fill(); rr(14,27,17,7,3); ctx.fill();
+  // leaning sweater
+  ctx.save(); ctx.rotate(0.30);
+  ctx.fillStyle=TEAMS[team].main; rr(-17,-18,34,36,12); ctx.fill();
+  ctx.fillStyle='#ffffff'; ctx.fillRect(-17,3,34,7);
+  ctx.fillStyle=TEAMS[team].skin; ctx.beginPath(); ctx.arc(2,-30,13,0,6.29); ctx.fill();
+  ctx.fillStyle=TEAMS[team].dark; ctx.beginPath(); ctx.arc(2,-35,13,Math.PI,0); ctx.fill();
+  ctx.fillRect(-12,-37,28,5);
+  ctx.fillStyle='#ffffff'; ctx.beginPath(); ctx.arc(2,-48,5,0,6.29); ctx.fill();
+  ctx.fillStyle='#22303c'; ctx.beginPath(); ctx.arc(7,-29,2,0,6.29); ctx.fill();
+  ctx.strokeStyle='#22303c'; ctx.lineWidth=2.2; ctx.beginPath(); ctx.arc(6,-23,5,0.2,2.4); ctx.stroke();
+  ctx.restore();
+  // arms + broom scrubbing the ice ahead of the stone
+  ctx.save(); ctx.translate(16,-2); ctx.rotate(0.62+sway);
+  ctx.strokeStyle='#8a5a2b'; ctx.lineWidth=5.5; ctx.beginPath(); ctx.moveTo(0,-16); ctx.lineTo(0,34); ctx.stroke();
+  ctx.fillStyle='#f2c14e'; rr(-15,32,30,12,4); ctx.fill();
+  ctx.fillStyle='#d99a16'; for(let i=0;i<6;i++) ctx.fillRect(-13+i*4.8,42,3,8);
+  ctx.restore();
+  ctx.strokeStyle=TEAMS[team].main; ctx.lineWidth=9;
+  ctx.beginPath(); ctx.moveTo(12,-12); ctx.lineTo(30,10+sway*22); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(8,-6); ctx.lineTo(24,20+sway*22); ctx.stroke();
+  ctx.restore();
+  // ice spray kicked up by the broom head
+  ctx.fillStyle='rgba(255,255,255,0.9)';
+  const r=mulberry32(99+((x)|0));
+  for(let i=0;i<52;i++){ const a=r()*6.28, d=14+r()*86;
+    ctx.beginPath(); ctx.arc(x+(flip?-1:1)*(58+Math.cos(a)*d), y+118+Math.sin(a)*d*0.42-r()*40, 2.6+r()*5.4, 0, 6.29); ctx.fill(); }
+}
+function drawSweepCam(){
+  const st=G.moving, team=st?st.team:0;
+  // arena backdrop + horizon boards
+  const sky=ctx.createLinearGradient(0,64,0,210);
+  sky.addColorStop(0,'#0d2b3e'); sky.addColorStop(1,'#2e86c1');
+  ctx.fillStyle=sky; ctx.fillRect(0,64,W,146);
+  ctx.fillStyle='#f2c14e'; ctx.fillRect(0,203,W,7);
+  // ice plane in perspective, converging to the house
+  const ice=ctx.createLinearGradient(0,210,0,648);
+  ice.addColorStop(0,'#cfeafb'); ice.addColorStop(0.45,'#eaf6fd'); ice.addColorStop(1,'#ffffff');
+  ctx.fillStyle=ice; ctx.fillRect(0,210,W,438);
+  ctx.strokeStyle='rgba(30,90,140,0.35)'; ctx.lineWidth=3;
+  for(const fx of [-420,-140,140,420,700,980,1260,1540]){
+    ctx.beginPath(); ctx.moveTo(880+(fx-880)*0.16,210); ctx.lineTo(fx,648); ctx.stroke(); }
+  ctx.strokeStyle='rgba(30,90,140,0.20)';
+  for(const fy of [262,340,438,566]){ ctx.beginPath(); ctx.moveTo(0,fy); ctx.lineTo(W,fy); ctx.stroke(); }
+  // the house, huge on the horizon
+  const hx=880, hy=322;
+  const rings=[[338,'#2e86c1'],[228,'#ffffff'],[118,'#d92b3a'],[42,'#ffffff']];
+  for(const [rad,col] of rings){ ctx.fillStyle=col;
+    ctx.beginPath(); ctx.ellipse(hx,hy,rad,rad*0.34,0,0,6.29); ctx.fill(); }
+  ctx.strokeStyle='rgba(18,60,85,0.35)'; ctx.lineWidth=2;
+  for(const [rad] of rings){ ctx.beginPath(); ctx.ellipse(hx,hy,rad,rad*0.34,0,0,6.29); ctx.stroke(); }
+  // stones already counting in the house
+  const houseStones=G.stones.filter(s=>s!==st && inHouse(s));
+  houseStones.slice(0,5).forEach((s,i)=>{
+    const px=hx+(s.x-BUTTON.x)*1.55, py=hy+(s.y-BUTTON.y)*0.52;
+    ctx.fillStyle='rgba(18,60,85,0.28)'; ctx.beginPath(); ctx.ellipse(px+3,py+7,30,11,0,0,6.29); ctx.fill();
+    const g=ctx.createRadialGradient(px-9,py-12,4,px,py,32);
+    g.addColorStop(0,'#fdfefe'); g.addColorStop(0.55,'#aebfc9'); g.addColorStop(1,'#5d6d7e');
+    ctx.fillStyle=g; ctx.beginPath(); ctx.ellipse(px,py,30,21,0,0,6.29); ctx.fill();
+    ctx.fillStyle=TEAMS[s.team].main; rr(px-17,py-19,34,12,6); ctx.fill();
+  });
+  // skip at the house, calling the sweep with broom scrubbing
+  drawFigure(1196,262,team,1.5,'sweep');
+  // glossy swept trail streaking behind the stone
+  ctx.fillStyle='rgba(255,255,255,0.75)';
+  ctx.beginPath(); ctx.moveTo(60,648); ctx.lineTo(392,548); ctx.lineTo(470,566); ctx.lineTo(300,648); ctx.closePath(); ctx.fill();
+  // both sweepers chasing, brooms down, spray flying
+  drawBigSweeper(238,452,team,false);
+  drawBigSweeper(664,438,team,true);
+  // THE STONE, giant in the foreground
+  const sx=452, sy=518;
+  ctx.fillStyle='rgba(18,60,85,0.32)'; ctx.beginPath(); ctx.ellipse(sx+10,sy+62,168,34,0,0,6.29); ctx.fill();
+  const g=ctx.createRadialGradient(sx-52,sy-58,14,sx,sy,168);
+  g.addColorStop(0,'#fdfefe'); g.addColorStop(0.5,'#b8c9d4'); g.addColorStop(0.85,'#7d95a6'); g.addColorStop(1,'#546b7a');
+  ctx.fillStyle=g; ctx.beginPath(); ctx.ellipse(sx,sy,162,104,0,0,6.29); ctx.fill();
+  ctx.strokeStyle='#34495e'; ctx.lineWidth=4; ctx.stroke();
+  ctx.strokeStyle='rgba(255,255,255,0.55)'; ctx.lineWidth=7;
+  ctx.beginPath(); ctx.ellipse(sx,sy-16,132,76,0,Math.PI*1.08,Math.PI*1.62); ctx.stroke();
+  // handle + grip, team colour, turned by the spin
+  ctx.save(); ctx.translate(sx,sy-64); ctx.rotate((st?st.rot:0)*0.24);
+  ctx.fillStyle='#34495e'; rr(-62,-4,26,30,8); ctx.fill(); rr(36,-4,26,30,8); ctx.fill();
+  ctx.fillStyle=TEAMS[team].main; rr(-95,-28,190,30,15); ctx.fill();
+  ctx.fillStyle=TEAMS[team].dark; rr(-95,-28,190,11,6); ctx.fill();
+  ctx.restore();
+  ctx.fillStyle='rgba(13,43,62,0.88)'; rr(96,118,300,64,16); ctx.fill();
+  ctx.strokeStyle='#f2c14e'; ctx.lineWidth=4; rr(96,118,300,64,16); ctx.stroke();
+  text('SWEEP!', 246, 151, 46, '#ffd94d');
 }
 function drawHUD(){
   ctx.fillStyle='#0d2b3e'; ctx.fillRect(0,0,W,64);
@@ -575,10 +678,14 @@ function drawBanner(){
 }
 function draw(){
   ctx.clearRect(0,0,W,H);
-  drawSheet();
-  if(G.phase==='aim') drawAim();
-  for(const s of G.stones) drawStone(s, s===G.moving);
-  if(G.phase==='sliding') drawSweepers();
+  const sweepCam = G.phase==='sliding' && G.sweeping && G.broomEnergy>0 && G.moving && !sweepCamOff;
+  if(sweepCam){ drawSweepCam(); }
+  else{
+    drawSheet();
+    if(G.phase==='aim') drawAim();
+    for(const s of G.stones) drawStone(s, s===G.moving);
+    if(G.phase==='sliding') drawSweepers();
+  }
   for(const p of G.particles){
     ctx.globalAlpha=clamp(p.life/p.max,0,1); ctx.fillStyle=p.c;
     ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,6.29); ctx.fill();
@@ -662,6 +769,7 @@ window.addEventListener('keydown', e=>{
   }
   if(e.key==='r'||e.key==='R'){ const tp=G.twoPlayer,df=G.difficulty; newMatch(); G.twoPlayer=tp; G.difficulty=df; }
   if(e.key==='m'||e.key==='M') pressButton('mute');
+  if(e.key==='c'||e.key==='C') sweepCamOff=!sweepCamOff;   // sweep cam on/off
 });
 window.addEventListener('keyup', e=>{ keys[e.key]=false; if(e.key===' ' && !mouseDown) G.sweeping=false; });
 

@@ -25,6 +25,9 @@ the last one. That one decision — sweep now, or save the brooms — is the gam
 - Physics you can feel: a turning stone curls more as it slows, sweeping
   cuts friction and straightens the line, stones collide and roll, and the
   dotted line shows where an unswept stone would finish.
+- **Sweep cam:** the moment you sweep, the camera drops to the ice — giant
+  stone in the foreground, both sweepers chasing it down with spray flying,
+  the house huge on the horizon. Press **C** to stay top-down instead.
 
 ## Controls
 
@@ -35,7 +38,7 @@ the last one. That one decision — sweep now, or save the brooms — is the gam
 | Choose the turn (curl left/right) | SPIN buttons | Q / E |
 | Deliver the stone | THROW button | Space |
 | Sweep while it runs | hold on the ice / scrub | hold Space |
-| Restart · mute | buttons | R · M |
+| Restart · mute · sweep cam | buttons | R · M · C |
 
 Weight bands are named the way skips call them: **GUARD**, **DRAW**, **HIT**,
 **TAKEOUT**. Career wins, best margin and your mute choice persist in
