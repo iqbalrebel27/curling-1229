@@ -284,8 +284,8 @@ function maybeAi(){
 
 /* ---------- juice: spray, bursts, floaters, confetti ---------- */
 function spawnSpray(st){
-  for(let i=0;i<2;i++) G.particles.push({x:st.x+26+rng()*14, y:st.y+16+(rng()-0.5)*30,
-    vx:50+rng()*70, vy:(rng()-0.5)*90, life:0.4, max:0.4, r:1.8+rng()*2.4, c:'#ffffff'});
+  for(let i=0;i<2;i++) G.particles.push({x:st.x+46+rng()*16, y:st.y+20+(rng()-0.5)*34,
+    vx:60+rng()*80, vy:(rng()-0.5)*90, life:0.4, max:0.4, r:1.6+rng()*2.0, c:'#ffffff'});
 }
 function spawnBurst(x,y,n){
   for(let i=0;i<n;i++){ const a=rng()*Math.PI*2, v=40+rng()*150;
@@ -344,16 +344,10 @@ function drawSheet(){
   ctx.save(); rr(SHEET.x,SHEET.y,SHEET.w,SHEET.h,16); ctx.clip();
   for(let i=0;i<16;i++){ if(i%2) continue;
     ctx.fillStyle='rgba(46,134,193,0.08)'; ctx.fillRect(SHEET.x+i*77,SHEET.y,77,SHEET.h); }
-  // centre-ice club crest: big broom roundel fills the delivery end
-  ctx.strokeStyle='rgba(22,104,180,0.20)'; ctx.lineWidth=10;
-  ctx.beginPath(); ctx.arc(330,CY,118,0,6.29); ctx.stroke();
-  ctx.strokeStyle='rgba(217,43,58,0.16)';
-  ctx.beginPath(); ctx.arc(330,CY,92,0,6.29); ctx.stroke();
-  text('PEBBLEWICK', 330, CY-16, 30, 'rgba(11,74,120,0.28)');
-  text('BONSPIEL', 330, CY+22, 24, 'rgba(11,74,120,0.28)');
-  ctx.fillStyle='rgba(255,255,255,0.5)';
+  // no watermark, no crest: the delivery end belongs to the sweepers
+  ctx.fillStyle='rgba(255,255,255,0.35)';
   const r=mulberry32(42);
-  for(let i=0;i<130;i++){ ctx.fillRect(SHEET.x+8+r()*(SHEET.w-16), SHEET.y+8+r()*(SHEET.h-16), 3, 3); }
+  for(let i=0;i<70;i++){ ctx.fillRect(SHEET.x+8+r()*(SHEET.w-16), SHEET.y+8+r()*(SHEET.h-16), 3, 3); }
   ctx.restore();
   ctx.strokeStyle='#1b6ca8'; ctx.lineWidth=5; rr(SHEET.x,SHEET.y,SHEET.w,SHEET.h,16); ctx.stroke();
   // free-guard zone: bold tinted band in front of the house
@@ -361,10 +355,10 @@ function drawSheet(){
   ctx.fillRect(HOG_FAR, SIDE_TOP, BUTTON.x-R12-HOG_FAR, SIDE_BOT-SIDE_TOP);
   // swept trail: wide glossy melted streak with a bright core
   for(const t of G.trail){
-    ctx.fillStyle='rgba(255,255,255,'+(t.a*0.75)+')';
-    ctx.beginPath(); ctx.ellipse(t.x,t.y,30,15,0,0,6.29); ctx.fill();
-    ctx.fillStyle='rgba(127,200,240,'+(t.a*0.5)+')';
-    ctx.beginPath(); ctx.ellipse(t.x,t.y,18,8,0,0,6.29); ctx.fill();
+    ctx.fillStyle='rgba(46,134,193,'+(t.a*0.42)+')';
+    ctx.beginPath(); ctx.ellipse(t.x,t.y,34,17,0,0,6.29); ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,'+(t.a*0.95)+')';
+    ctx.beginPath(); ctx.ellipse(t.x,t.y,24,10,0,0,6.29); ctx.fill();
   }
   // lines
   ctx.strokeStyle='rgba(11,74,120,0.75)'; ctx.lineWidth=4;
@@ -390,30 +384,30 @@ function drawSheet(){
   // hack: chunky starting block
   ctx.fillStyle='#34495e'; rr(HACK.x-34,HACK.y-42,20,84,7); ctx.fill();
   ctx.fillStyle='#f2b705'; rr(HACK.x-34,HACK.y-42,20,20,7); ctx.fill(); rr(HACK.x-34,HACK.y+22,20,20,7); ctx.fill();
-  pill('HACK', HACK.x-24, HACK.y+74, '#0b4a78', '#ffffff');
 }
-function drawStone(s, highlight){
+function drawStone(s, highlight, scale){
+  const R = STONE_R*(scale||1);
   ctx.fillStyle='rgba(8,42,68,0.35)';
-  ctx.beginPath(); ctx.ellipse(s.x+4,s.y+8,STONE_R,STONE_R*0.8,0,0,6.29); ctx.fill();
-  const g=ctx.createRadialGradient(s.x-8,s.y-10,4,s.x,s.y,STONE_R+3);
+  ctx.beginPath(); ctx.ellipse(s.x+4,s.y+R*0.34,R,R*0.8,0,0,6.29); ctx.fill();
+  const g=ctx.createRadialGradient(s.x-R*0.33,s.y-R*0.42,4,s.x,s.y,R+3);
   g.addColorStop(0,'#e8f1f6'); g.addColorStop(0.55,'#93a9b8'); g.addColorStop(1,'#43596a');
-  ctx.fillStyle=g; ctx.beginPath(); ctx.arc(s.x,s.y,STONE_R,0,6.29); ctx.fill();
+  ctx.fillStyle=g; ctx.beginPath(); ctx.arc(s.x,s.y,R,0,6.29); ctx.fill();
   // team-colour band around the granite: side reads instantly, any size
-  ctx.strokeStyle=TEAMS[s.team].main; ctx.lineWidth=7;
-  ctx.beginPath(); ctx.arc(s.x,s.y,STONE_R-3.5,0,6.29); ctx.stroke();
+  ctx.strokeStyle=TEAMS[s.team].main; ctx.lineWidth=7*(scale||1);
+  ctx.beginPath(); ctx.arc(s.x,s.y,R-3.5*(scale||1),0,6.29); ctx.stroke();
   ctx.strokeStyle='#22303c'; ctx.lineWidth=2.5;
-  ctx.beginPath(); ctx.arc(s.x,s.y,STONE_R,0,6.29); ctx.stroke();
+  ctx.beginPath(); ctx.arc(s.x,s.y,R,0,6.29); ctx.stroke();
   // chunky gooseneck handle on two posts, rotated by spin
-  ctx.save(); ctx.translate(s.x,s.y); ctx.rotate(s.rot||0);
+  ctx.save(); ctx.translate(s.x,s.y); ctx.rotate(s.rot||0); ctx.scale(scale||1,scale||1);
   ctx.fillStyle='#22303c'; rr(-15,-4,8,13,3); ctx.fill(); rr(7,-4,8,13,3); ctx.fill();
   ctx.fillStyle=TEAMS[s.team].dark; rr(-19,-13,38,15,7.5); ctx.fill();
   ctx.fillStyle=TEAMS[s.team].main; rr(-19,-13,38,9,4.5); ctx.fill();
   ctx.fillStyle='rgba(255,255,255,0.75)'; rr(-14,-11,20,3.5,1.75); ctx.fill();
   ctx.restore();
   if(highlight){ ctx.strokeStyle='#ffffff'; ctx.lineWidth=5;
-    ctx.beginPath(); ctx.arc(s.x,s.y,STONE_R+8+Math.sin(G.time*6)*2.5,0,6.29); ctx.stroke();
+    ctx.beginPath(); ctx.arc(s.x,s.y,R+8+Math.sin(G.time*6)*2.5,0,6.29); ctx.stroke();
     ctx.strokeStyle=TEAMS[s.team].main; ctx.lineWidth=3;
-    ctx.beginPath(); ctx.arc(s.x,s.y,STONE_R+13+Math.sin(G.time*6)*2.5,0,6.29); ctx.stroke(); }
+    ctx.beginPath(); ctx.arc(s.x,s.y,R+13+Math.sin(G.time*6)*2.5,0,6.29); ctx.stroke(); }
 }
 function drawBroom(x,y,angle,scale,scrub){
   // one big honest broom: long handle, wide head, bristles on the ice
@@ -456,8 +450,7 @@ function drawAim(){
   ctx.fillStyle='#082a44'; rr(lx-118,ly-20,236,40,20); ctx.fill();
   ctx.strokeStyle='#f2b705'; ctx.lineWidth=3; rr(lx-118,ly-20,236,40,20); ctx.stroke();
   text('STOPS HERE UNSWEPT', lx, ly+1, 19, '#ffffff');
-  // skip's broom planted on the aim line at the house: THE target
-  drawBroom(BUTTON.x+96, aimY, 0.5, 1.25, false);
+  // the skip's target on the aim line at the house: crosshair, no floating broom
   ctx.strokeStyle=TEAMS[team].main; ctx.lineWidth=6;
   ctx.beginPath(); ctx.arc(BUTTON.x,aimY,20,0,6.29); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(BUTTON.x-34,aimY); ctx.lineTo(BUTTON.x+34,aimY);
@@ -470,18 +463,101 @@ function drawAim(){
   ctx.fillStyle='#082a44'; rr(52,CY+96,252,42,21); ctx.fill();
   text(spin>0?'CURL ↻ BENDS DOWN':'CURL ↺ BENDS UP', 178, CY+118, 20, '#ffd94d');
 }
+/* One big honest sweeper: a person, not a mascot — leaning into the run,
+   both hands on the handle, broom head biting the ice ahead of the stone.
+   (x, footY) is the ground point; headX/headY is where the broom scrubs. */
+function drawSweeper(x, footY, team, headX, headY, phase, variant){
+  const T = TEAMS[team];
+  const skin = variant ? '#8a5a3b' : T.skin;
+  const bob = Math.sin(G.time*14+phase)*4;
+  const hipX=x-4, hipY=footY-96+bob*0.4, shX=x+30, shY=footY-152+bob;
+  const headCx=x+50, headCy=footY-178+bob;
+  ctx.lineCap='round';
+  // shadow + scrubbed patch under the broom head
+  ctx.fillStyle='rgba(8,42,68,0.28)';
+  ctx.beginPath(); ctx.ellipse(x+16,footY+6,74,13,0,0,6.29); ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,0.85)';
+  ctx.beginPath(); ctx.ellipse(headX,headY+16,58,14,0,0,6.29); ctx.fill();
+  // legs mid-stride: front leg driving, back leg trailing
+  const stride = Math.sin(G.time*14+phase)*16;
+  ctx.strokeStyle='#1d4e6b'; ctx.lineWidth=23;
+  ctx.beginPath(); ctx.moveTo(hipX,hipY); ctx.lineTo(x+34+stride,footY-46); ctx.lineTo(x+52+stride,footY-4); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(hipX,hipY); ctx.lineTo(x-40-stride,footY-52); ctx.lineTo(x-66-stride,footY-16); ctx.stroke();
+  // shoes
+  ctx.fillStyle='#ffffff';
+  ctx.beginPath(); ctx.ellipse(x+60+stride,footY-2,17,8,0,0,6.29); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(x-72-stride,footY-14,16,8,-0.4,0,6.29); ctx.fill();
+  ctx.fillStyle=T.main;
+  ctx.beginPath(); ctx.ellipse(x+66+stride,footY-4,9,6,0,0,6.29); ctx.fill();
+  // broom handle first (hands grip over it): from shoulder line to the head
+  const grip1x=lerp(shX,headX,0.22), grip1y=lerp(shY,headY,0.22);
+  const grip2x=lerp(shX,headX,0.40), grip2y=lerp(shY,headY,0.40);
+  ctx.strokeStyle='#7a4a1d'; ctx.lineWidth=10;
+  ctx.beginPath(); ctx.moveTo(shX+6,shY+16); ctx.lineTo(headX,headY); ctx.stroke();
+  ctx.strokeStyle='#c98a4a'; ctx.lineWidth=4;
+  ctx.beginPath(); ctx.moveTo(shX+6,shY+16); ctx.lineTo(headX,headY); ctx.stroke();
+  // torso: team jacket leaning into the sweep, white chest stripe
+  ctx.strokeStyle=T.main; ctx.lineWidth=54;
+  ctx.beginPath(); ctx.moveTo(hipX,hipY); ctx.lineTo(shX,shY); ctx.stroke();
+  ctx.strokeStyle='rgba(255,255,255,0.9)'; ctx.lineWidth=12;
+  ctx.beginPath(); ctx.moveTo(lerp(hipX,shX,0.45),lerp(hipY,shY,0.45));
+  ctx.lineTo(lerp(hipX,shX,0.72),lerp(hipY,shY,0.72)); ctx.stroke();
+  ctx.strokeStyle=T.dark; ctx.lineWidth=15;
+  ctx.beginPath(); ctx.moveTo(hipX,hipY+8); ctx.lineTo(lerp(hipX,shX,0.3),lerp(hipY,shY,0.3)+8); ctx.stroke();
+  // arms reaching down the handle, hands gripping it
+  ctx.strokeStyle=T.main; ctx.lineWidth=13;
+  ctx.beginPath(); ctx.moveTo(shX,shY+6); ctx.lineTo(grip1x,grip1y); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(shX-6,shY+16); ctx.lineTo(grip2x,grip2y); ctx.stroke();
+  ctx.fillStyle=skin;
+  ctx.beginPath(); ctx.arc(grip1x,grip1y,10,0,6.29); ctx.fill();
+  ctx.beginPath(); ctx.arc(grip2x,grip2y,10,0,6.29); ctx.fill();
+  // head: skin, team cap with brim toward the house, eye on the stone
+  ctx.fillStyle=skin; ctx.beginPath(); ctx.arc(headCx,headCy,24,0,6.29); ctx.fill();
+  if(variant){ ctx.fillStyle='#2b2118'; // hair bun: the pair are two people
+    ctx.beginPath(); ctx.arc(headCx-20,headCy-12,11,0,6.29); ctx.fill(); }
+  ctx.fillStyle=variant?T.main:T.dark;
+  ctx.beginPath(); ctx.arc(headCx,headCy-4,23,Math.PI*0.95,Math.PI*2.05); ctx.fill();
+  rr(headCx+8,headCy-14,30,9,4.5); ctx.fill();
+  ctx.fillStyle='#22303c'; ctx.beginPath(); ctx.arc(headCx+12,headCy+3,3.4,0,6.29); ctx.fill();
+  ctx.strokeStyle='#22303c'; ctx.lineWidth=3.4;
+  ctx.beginPath(); ctx.arc(headCx+13,headCy+12,6,0.15,Math.PI*0.75); ctx.stroke();
+  // broom head: wide block, bristles scrubbing, spray fan toward the house
+  const sway = Math.sin(G.time*18+phase)*7;
+  ctx.save(); ctx.translate(headX+sway*0.4,headY); ctx.rotate(0.10);
+  ctx.fillStyle='#f2b705'; rr(-48,-15,96,27,9); ctx.fill();
+  ctx.strokeStyle='#a87c00'; ctx.lineWidth=3.5; rr(-48,-15,96,27,9); ctx.stroke();
+  ctx.strokeStyle='#d99a16'; ctx.lineWidth=5;
+  for(let i=0;i<10;i++){ ctx.beginPath(); ctx.moveTo(-40+i*9,12); ctx.lineTo(-43+i*9,27); ctx.stroke(); }
+  ctx.restore();
+  const r=mulberry32(11+((phase*10)|0));
+  ctx.strokeStyle='rgba(255,255,255,0.95)';
+  for(let i=0;i<10;i++){ const yy=headY-24+i*6, len=44+r()*66;
+    ctx.lineWidth=4; ctx.beginPath();
+    ctx.moveTo(headX+40,yy); ctx.lineTo(headX+40+len,yy-12-r()*18); ctx.stroke(); }
+}
 function drawSweepers(){
   const st=G.moving; if(!st || stoneSpeed(st)<8) return;
   const sweeping = G.sweeping && G.broomEnergy>0;
-  // two big brooms scrubbing the ice right in front of the stone
-  drawBroom(st.x+58, st.y-40, 0.35, 1.15, sweeping);
-  drawBroom(st.x+58, st.y+46, -0.35, 1.15, sweeping);
-  if(sweeping){
-    const bx=clamp(st.x+30,150,1130), by=clamp(st.y-118,SIDE_TOP+34,SIDE_BOT-34);
-    ctx.fillStyle='#082a44'; rr(bx-104,by-30,208,60,16); ctx.fill();
-    ctx.strokeStyle='#f2b705'; ctx.lineWidth=4; rr(bx-104,by-30,208,60,16); ctx.stroke();
-    text('SWEEP!', bx, by+2, 40, '#ffd94d');
+  if(!sweeping || st.x<300){ // brooms carried, not scrubbing: small, honest
+    drawBroom(st.x+58, st.y-40, 0.35, 1.15, false);
+    drawBroom(st.x+58, st.y+46, -0.35, 1.15, false);
+    return;
   }
+  // the pair run with the stone, broom heads bracketing its line ahead.
+  // They hold their ground once the stone reaches the house.
+  const runX = clamp(st.x-142, 330, 512);
+  drawSweeper(runX+8, clamp(st.y-58,300,470), st.team, st.x+78, st.y-78, 0, 0);
+  drawSweeper(runX-38, clamp(st.y+128,470,578), st.team, st.x+78, st.y+92, 2.4, 1);
+  // consequence, readable in three seconds: who counts, what the sweep steals
+  const counting = countingTeam();
+  const bx=198, by=150;
+  ctx.fillStyle='#082a44'; rr(bx-172,by-48,344,96,18); ctx.fill();
+  ctx.strokeStyle='#f2b705'; ctx.lineWidth=4; rr(bx-172,by-48,344,96,18); ctx.stroke();
+  text('SWEEP!', bx, by-18, 44, '#ffd94d');
+  text(counting>=0 && counting!==st.team
+        ? TEAMS[counting].name+' COUNTS — STEAL IT!'
+        : 'CARRY IT ONTO THE BUTTON',
+       bx, by+24, 20, '#ffffff');
 }
 function drawHUD(){
   ctx.fillStyle='#082a44'; ctx.fillRect(0,0,W,84);
@@ -538,11 +614,19 @@ function drawControls(){
   const bands=[[0,52,'GUARD','#7fb8d9'],[52,74,'DRAW','#27ae60'],[74,88,'HIT','#e67e22'],[88,100,'TAKEOUT','#d92b3a']];
   for(const [a,b,label,col] of bands){
     ctx.fillStyle=col; ctx.fillRect(mx+mw*a/100,my,mw*(b-a)/100,26);
+  }
+  // needle under the labels, marker triangle clear above the band:
+  // the pointer never eats a letter of GUARD / DRAW / HIT / TAKEOUT
+  const px=mx+mw*G.power/100;
+  ctx.fillStyle='rgba(255,255,255,0.92)'; ctx.fillRect(px-2,my,4,26);
+  ctx.beginPath(); ctx.moveTo(px,my-3); ctx.lineTo(px-9,my-17); ctx.lineTo(px+9,my-17); ctx.closePath(); ctx.fill();
+  for(const [a,b,label] of bands){
+    ctx.font='800 15px "Segoe UI",system-ui,sans-serif';
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.strokeStyle='rgba(8,42,68,0.55)'; ctx.lineWidth=3.5;
+    ctx.strokeText(label, mx+mw*(a+b)/200, my+14);
     text(label, mx+mw*(a+b)/200, my+14, 15, '#ffffff');
   }
-  const px=mx+mw*G.power/100;
-  ctx.fillStyle='#ffffff'; ctx.beginPath(); ctx.moveTo(px,my-9); ctx.lineTo(px-9,my-22); ctx.lineTo(px+9,my-22); ctx.closePath(); ctx.fill();
-  ctx.fillRect(px-2.5,my-4,5,34);
   text('WEIGHT '+Math.round(G.power), mx, my+42, 16, '#cfeafb', 'left');
   text(G.shotCall, mx+150, my+42, 16.5, '#ffd94d', 'left');
   // broom energy
@@ -594,7 +678,28 @@ function draw(){
   ctx.clearRect(0,0,W,H);
   drawSheet();
   if(G.phase==='aim') drawAim();
-  for(const s of G.stones) drawStone(s, s===G.moving);
+  // while sweeping, the line to the button is the whole story: dotted path
+  if(G.phase==='sliding' && G.sweeping && G.moving && G.broomEnergy>0){
+    const st=G.moving;
+    for(let i=1;i<=13;i++){ const t=i/14;
+      const px=lerp(st.x,BUTTON.x,t), py=lerp(st.y,BUTTON.y,t)-Math.sin(t*Math.PI)*22;
+      ctx.fillStyle='#ffffff'; ctx.beginPath(); ctx.arc(px,py,9.5,0,6.29); ctx.fill();
+      ctx.fillStyle=TEAMS[st.team].main; ctx.beginPath(); ctx.arc(px,py,6,0,6.29); ctx.fill(); }
+    ctx.strokeStyle=TEAMS[st.team].main; ctx.lineWidth=5;
+    ctx.beginPath(); ctx.arc(BUTTON.x,BUTTON.y,RBUT+12+Math.sin(G.time*6)*3,0,6.29); ctx.stroke();
+  }
+  for(const s of G.stones)
+    drawStone(s, s===G.moving, (s===G.moving && G.sweeping) ? 1.55 : 1);
+  // ring the stone that currently counts: the consequence on the button
+  const inH=G.stones.filter(inHouse)
+    .sort((a,b)=>dist(a.x,a.y,BUTTON.x,BUTTON.y)-dist(b.x,b.y,BUTTON.x,BUTTON.y));
+  if(inH.length && inH[0]!==G.moving){
+    const c=inH[0];
+    ctx.strokeStyle='#082a44'; ctx.lineWidth=7;
+    ctx.beginPath(); ctx.arc(c.x,c.y,STONE_R+9,0,6.29); ctx.stroke();
+    ctx.strokeStyle='#ffd94d'; ctx.lineWidth=4;
+    ctx.beginPath(); ctx.arc(c.x,c.y,STONE_R+9,0,6.29); ctx.stroke();
+  }
   if(G.phase==='sliding') drawSweepers();
   for(const p of G.particles){
     ctx.globalAlpha=clamp(p.life/p.max,0,1); ctx.fillStyle=p.c;
@@ -689,16 +794,15 @@ window.addEventListener('keyup', e=>{ keys[e.key]=false; if(e.key===' ' && !mous
 function stageStone(team,x,y,rot,num){ return {team,x,y,vx:0,vy:0,spin:1,rot:rot||0,num:num||1}; }
 function stage(n){
   newMatch(); G.phase='aim'; G.end=4; G.score=[4,3]; G.hammer=0;
-  if(n===1){ // sweeping a draw home into a packed, contested house
+  if(n===1){ // GOLD lies on the button; two sweepers haul CRIMSON's draw home
     G.thrown=[4,4]; G.turn=0;
-    G.stones=[stageStone(1,BUTTON.x-52,CY-70,0.4,3), stageStone(0,BUTTON.x+44,CY+58,1.2,2),
-              stageStone(1,BUTTON.x+108,CY-128,2.1,4), stageStone(0,BUTTON.x-168,CY+96,0.8,3),
-              stageStone(1,612,CY-168,1.7,2), stageStone(0,BUTTON.x-20,CY+150,2.6,4),
-              stageStone(1,BUTTON.x+150,CY+88,0.9,1)];
-    const st=stageStone(0,566,CY+88,0.9,5); st.vx=168; st.vy=-16;
+    G.stones=[stageStone(1,BUTTON.x,CY,0.4,4), stageStone(0,BUTTON.x+52,CY+72,1.2,2),
+              stageStone(1,BUTTON.x-62,CY-76,2.1,3), stageStone(0,BUTTON.x-152,CY+104,0.8,3),
+              stageStone(1,618,CY-150,1.7,2), stageStone(1,BUTTON.x+152,CY+100,0.9,1),
+              stageStone(0,706,CY+188,2.6,1)];
+    const st=stageStone(0,492,CY+72,0.9,4); st.vx=168; st.vy=-16;
     G.stones.push(st); G.moving=st; G.phase='sliding'; G.sweeping=true; G.broomEnergy=62;
-    for(let i=0;i<30;i++) G.trail.push({x:566-i*15,y:CY+88+i*2.2,a:0.9-i*0.026});
-    for(let i=0;i<30;i++) spawnSpray(st);
+    for(let i=0;i<28;i++) G.trail.push({x:492-i*13,y:CY+72+i*3.1,a:0.9-i*0.028});
     G.shotCall='DRAW — sweep it onto the button';
   } else if(n===2){ // aiming into a busy house: curl path, guards, skip's broom
     G.thrown=[3,3]; G.turn=0; G.aimY=CY-84; G.power=63; G.spin=1;

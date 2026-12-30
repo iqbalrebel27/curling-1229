@@ -25,9 +25,12 @@ the last one. That one decision — sweep now, or save the brooms — is the gam
 - Physics you can feel: a turning stone curls more as it slows, sweeping
   cuts friction and straightens the line, stones collide and roll, and the
   dotted line shows where an unswept stone would finish.
-- **Broadcast sheet:** the house fills the frame — saturated rings, chunky
-  team-banded stones, two big brooms scrubbing spray in front of a running
-  stone, and a glossy swept trail showing exactly where the brush has been.
+- **Broadcast sheet:** the house fills the right of the frame — saturated
+  rings, chunky team-banded stones — and two big sweepers fill the left,
+  running with the stone, broom heads biting the ice ahead of it, spray
+  flying, a glossy swept trail behind and the dotted line to the button
+  ahead. The stone that counts is ringed gold, so the consequence of every
+  sweep — steal the button or watch them keep it — reads at a glance.
 
 ## Controls
 
