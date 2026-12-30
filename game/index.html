@@ -501,11 +501,26 @@ function drawBigSweeper(x,y,team,flip){
   ctx.beginPath(); ctx.moveTo(12,-12); ctx.lineTo(30,10+sway*22); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(8,-6); ctx.lineTo(24,20+sway*22); ctx.stroke();
   ctx.restore();
-  // ice spray kicked up by the broom head
-  ctx.fillStyle='rgba(255,255,255,0.9)';
+  // broom head ON the ice: glossy scrubbed patch + big spray fan, so the
+  // sweeping reads as contact and motion, not two people standing by a stone
+  const dir=flip?-1:1, hx2=x+dir*14, hy2=y+112;
+  ctx.fillStyle='rgba(255,255,255,0.95)';
+  ctx.beginPath(); ctx.ellipse(hx2,hy2+6,62,17,0,0,6.29); ctx.fill();
+  ctx.strokeStyle='rgba(46,134,193,0.55)'; ctx.lineWidth=3;
+  ctx.beginPath(); ctx.ellipse(hx2,hy2+6,62,17,0,0.15*Math.PI,0.85*Math.PI); ctx.stroke();
+  ctx.strokeStyle='rgba(46,134,193,0.35)'; ctx.lineWidth=4; ctx.lineCap='round';
+  for(let i=-2;i<=2;i++){ ctx.beginPath();
+    ctx.moveTo(hx2-dir*52,hy2+2+i*6); ctx.lineTo(hx2+dir*46,hy2-2+i*5); ctx.stroke(); }
   const r=mulberry32(99+((x)|0));
-  for(let i=0;i<52;i++){ const a=r()*6.28, d=14+r()*86;
-    ctx.beginPath(); ctx.arc(x+(flip?-1:1)*(58+Math.cos(a)*d), y+118+Math.sin(a)*d*0.42-r()*40, 2.6+r()*5.4, 0, 6.29); ctx.fill(); }
+  for(let i=0;i<70;i++){ const a=r()*6.28, d=10+r()*104;
+    const px=hx2+dir*(18+Math.cos(a)*d), py=hy2+Math.sin(a)*d*0.40-r()*58;
+    ctx.fillStyle='rgba(255,255,255,0.95)';
+    ctx.beginPath(); ctx.arc(px,py,3.2+r()*6.4,0,6.29); ctx.fill();
+    ctx.strokeStyle='rgba(127,184,217,0.8)'; ctx.lineWidth=1.6; ctx.stroke(); }
+  // spray streaks flung ahead of the broom, toward the house
+  ctx.strokeStyle='rgba(255,255,255,0.9)'; ctx.lineWidth=5;
+  for(let i=0;i<7;i++){ const yy=hy2-8-i*11, len=44+r()*66;
+    ctx.beginPath(); ctx.moveTo(hx2+dir*30,yy); ctx.lineTo(hx2+dir*(30+len),yy-14-r()*22); ctx.stroke(); }
 }
 function drawSweepCam(){
   const st=G.moving, team=st?st.team:0;
@@ -523,17 +538,17 @@ function drawSweepCam(){
     ctx.beginPath(); ctx.moveTo(880+(fx-880)*0.16,210); ctx.lineTo(fx,648); ctx.stroke(); }
   ctx.strokeStyle='rgba(30,90,140,0.20)';
   for(const fy of [262,340,438,566]){ ctx.beginPath(); ctx.moveTo(0,fy); ctx.lineTo(W,fy); ctx.stroke(); }
-  // the house, huge on the horizon
-  const hx=880, hy=322;
+  // the house, huge on the horizon, flattened to the ground-level camera
+  const hx=892, hy=318;
   const rings=[[338,'#2e86c1'],[228,'#ffffff'],[118,'#d92b3a'],[42,'#ffffff']];
   for(const [rad,col] of rings){ ctx.fillStyle=col;
-    ctx.beginPath(); ctx.ellipse(hx,hy,rad,rad*0.34,0,0,6.29); ctx.fill(); }
+    ctx.beginPath(); ctx.ellipse(hx,hy,rad,rad*0.285,0,0,6.29); ctx.fill(); }
   ctx.strokeStyle='rgba(18,60,85,0.35)'; ctx.lineWidth=2;
-  for(const [rad] of rings){ ctx.beginPath(); ctx.ellipse(hx,hy,rad,rad*0.34,0,0,6.29); ctx.stroke(); }
+  for(const [rad] of rings){ ctx.beginPath(); ctx.ellipse(hx,hy,rad,rad*0.285,0,0,6.29); ctx.stroke(); }
   // stones already counting in the house
   const houseStones=G.stones.filter(s=>s!==st && inHouse(s));
   houseStones.slice(0,5).forEach((s,i)=>{
-    const px=hx+(s.x-BUTTON.x)*1.55, py=hy+(s.y-BUTTON.y)*0.52;
+    const px=hx+(s.x-BUTTON.x)*1.55, py=hy+(s.y-BUTTON.y)*0.44;
     ctx.fillStyle='rgba(18,60,85,0.28)'; ctx.beginPath(); ctx.ellipse(px+3,py+7,30,11,0,0,6.29); ctx.fill();
     const g=ctx.createRadialGradient(px-9,py-12,4,px,py,32);
     g.addColorStop(0,'#fdfefe'); g.addColorStop(0.55,'#aebfc9'); g.addColorStop(1,'#5d6d7e');
@@ -542,26 +557,38 @@ function drawSweepCam(){
   });
   // skip at the house, calling the sweep with broom scrubbing
   drawFigure(1196,262,team,1.5,'sweep');
-  // glossy swept trail streaking behind the stone
-  ctx.fillStyle='rgba(255,255,255,0.75)';
-  ctx.beginPath(); ctx.moveTo(60,648); ctx.lineTo(392,548); ctx.lineTo(470,566); ctx.lineTo(300,648); ctx.closePath(); ctx.fill();
-  // both sweepers chasing, brooms down, spray flying
-  drawBigSweeper(238,452,team,false);
-  drawBigSweeper(664,438,team,true);
-  // THE STONE, giant in the foreground
-  const sx=452, sy=518;
-  ctx.fillStyle='rgba(18,60,85,0.32)'; ctx.beginPath(); ctx.ellipse(sx+10,sy+62,168,34,0,0,6.29); ctx.fill();
-  const g=ctx.createRadialGradient(sx-52,sy-58,14,sx,sy,168);
+  // sliding wake: the stone is MOVING — glossy swept path streaming behind
+  // it to the left edge, parallel streaks + speed lines proving the slide
+  ctx.fillStyle='rgba(255,255,255,0.82)';
+  ctx.beginPath(); ctx.moveTo(0,648); ctx.lineTo(318,536); ctx.lineTo(430,552);
+  ctx.lineTo(268,648); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle='rgba(46,134,193,0.50)'; ctx.lineCap='round';
+  for(let i=0;i<5;i++){ ctx.lineWidth=5-i*0.6; ctx.beginPath();
+    ctx.moveTo(6,636-i*17); ctx.lineTo(330-i*8,548-i*7); ctx.stroke(); }
+  ctx.strokeStyle='rgba(255,255,255,0.95)';
+  for(let i=0;i<6;i++){ ctx.lineWidth=6-i*0.5; const yy=470+i*26;
+    ctx.beginPath(); ctx.moveTo(18+i*22,yy); ctx.lineTo(150+i*30,yy-8); ctx.stroke(); }
+  ctx.strokeStyle='rgba(127,184,217,0.85)'; ctx.lineWidth=4;
+  for(let i=0;i<4;i++){ const yy=486+i*30;
+    ctx.beginPath(); ctx.moveTo(40+i*26,yy); ctx.lineTo(190+i*24,yy-10); ctx.stroke(); }
+  // both sweepers chasing, brooms down on the ice ahead of the stone
+  drawBigSweeper(212,448,team,false);
+  drawBigSweeper(618,434,team,true);
+  // THE STONE, dominant in the foreground but in scale with the house,
+  // shifted left so the slide path to the button stays open
+  const sx=406, sy=514;
+  ctx.fillStyle='rgba(18,60,85,0.32)'; ctx.beginPath(); ctx.ellipse(sx+8,sy+54,144,30,0,0,6.29); ctx.fill();
+  const g=ctx.createRadialGradient(sx-44,sy-50,12,sx,sy,144);
   g.addColorStop(0,'#fdfefe'); g.addColorStop(0.5,'#b8c9d4'); g.addColorStop(0.85,'#7d95a6'); g.addColorStop(1,'#546b7a');
-  ctx.fillStyle=g; ctx.beginPath(); ctx.ellipse(sx,sy,162,104,0,0,6.29); ctx.fill();
+  ctx.fillStyle=g; ctx.beginPath(); ctx.ellipse(sx,sy,138,89,0,0,6.29); ctx.fill();
   ctx.strokeStyle='#34495e'; ctx.lineWidth=4; ctx.stroke();
   ctx.strokeStyle='rgba(255,255,255,0.55)'; ctx.lineWidth=7;
-  ctx.beginPath(); ctx.ellipse(sx,sy-16,132,76,0,Math.PI*1.08,Math.PI*1.62); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(sx,sy-14,112,65,0,Math.PI*1.08,Math.PI*1.62); ctx.stroke();
   // handle + grip, team colour, turned by the spin
-  ctx.save(); ctx.translate(sx,sy-64); ctx.rotate((st?st.rot:0)*0.24);
-  ctx.fillStyle='#34495e'; rr(-62,-4,26,30,8); ctx.fill(); rr(36,-4,26,30,8); ctx.fill();
-  ctx.fillStyle=TEAMS[team].main; rr(-95,-28,190,30,15); ctx.fill();
-  ctx.fillStyle=TEAMS[team].dark; rr(-95,-28,190,11,6); ctx.fill();
+  ctx.save(); ctx.translate(sx,sy-56); ctx.rotate((st?st.rot:0)*0.24);
+  ctx.fillStyle='#34495e'; rr(-54,-4,23,27,8); ctx.fill(); rr(31,-4,23,27,8); ctx.fill();
+  ctx.fillStyle=TEAMS[team].main; rr(-82,-25,164,27,14); ctx.fill();
+  ctx.fillStyle=TEAMS[team].dark; rr(-82,-25,164,10,6); ctx.fill();
   ctx.restore();
   ctx.fillStyle='rgba(13,43,62,0.88)'; rr(96,118,300,64,16); ctx.fill();
   ctx.strokeStyle='#f2c14e'; ctx.lineWidth=4; rr(96,118,300,64,16); ctx.stroke();
@@ -620,7 +647,7 @@ function drawControls(){
     return;
   }
   // power meter with named weight bands
-  const mx=26, mw=452, my=668;
+  const mx=26, mw=452, my=660;
   const bands=[[0,52,'GUARD','#7fb8d9'],[52,74,'DRAW','#27ae60'],[74,88,'HIT','#e67e22'],[88,100,'TAKEOUT','#d92b3a']];
   for(const [a,b,label,col] of bands){
     ctx.fillStyle=col; ctx.fillRect(mx+mw*a/100,my,mw*(b-a)/100,26);
@@ -629,8 +656,8 @@ function drawControls(){
   const px=mx+mw*G.power/100;
   ctx.fillStyle='#ffffff'; ctx.beginPath(); ctx.moveTo(px,my-9); ctx.lineTo(px-9,my-22); ctx.lineTo(px+9,my-22); ctx.closePath(); ctx.fill();
   ctx.fillRect(px-2.5,my-4,5,34);
-  text('WEIGHT '+Math.round(G.power), mx, my+44, 16, '#cfeafb', 'left');
-  text(G.shotCall, mx+150, my+44, 16.5, '#ffd94d', 'left');
+  text('WEIGHT '+Math.round(G.power), mx, my+42, 16, '#cfeafb', 'left');
+  text(G.shotCall, mx+150, my+42, 16.5, '#ffd94d', 'left');
   // broom energy
   const ex=520;
   text('BROOM ENERGY', ex, 664, 15, '#cfeafb', 'left');
