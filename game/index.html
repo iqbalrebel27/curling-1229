@@ -32,7 +32,7 @@ const SHEET = {x:24, y:92, w:1232, h:512};
 const CY = SHEET.y + SHEET.h/2;                 // centre line y = 348
 const HACK = {x:116, y:CY};
 const BUTTON = {x:900, y:CY};
-const R12=236, R8=158, R4=84, RBUT=30;          // house rings: the house IS the stage
+const R12=236, R8=158, R4=84, RBUT=42;          // house rings: the house IS the stage; button big enough to read at thumbnail size
 const STONE_R = 24;
 const HOG_FAR = 545, HOG_NEAR = 285, BACK = 1196;
 const SIDE_TOP = SHEET.y+16, SIDE_BOT = SHEET.y+SHEET.h-16;
@@ -376,11 +376,8 @@ function drawSheet(){
   ctx.strokeStyle='rgba(8,42,68,0.45)'; ctx.lineWidth=2;
   for(const [rad] of rings){ ctx.beginPath(); ctx.arc(BUTTON.x,BUTTON.y,rad+3,0,6.29); ctx.stroke(); }
   ctx.fillStyle='#082a44'; ctx.beginPath(); ctx.arc(BUTTON.x,BUTTON.y,7,0,6.29); ctx.fill();
-  // zone labels in solid pills, readable at thumbnail size
-  const pill=(s,x,y,bg,fg)=>{ ctx.fillStyle=bg; rr(x-78,y-17,156,34,17); ctx.fill(); text(s,x,y+1,19,fg); };
-  pill('HOG LINE', HOG_FAR, SIDE_TOP+24, '#d92b3a', '#ffffff');
-  pill('FREE GUARD', (HOG_FAR+BUTTON.x-R12)/2, SIDE_BOT-24, '#a87c00', '#ffffff');
-  pill('BACK LINE', BACK-62, SIDE_TOP+24, '#0b4a78', '#ffffff');
+  // no diagram labels on the sheet: lines and the tinted free-guard band
+  // read as a broadcast rink, and the rules speak through messages
   // hack: chunky starting block
   ctx.fillStyle='#34495e'; rr(HACK.x-34,HACK.y-42,20,84,7); ctx.fill();
   ctx.fillStyle='#f2b705'; rr(HACK.x-34,HACK.y-42,20,20,7); ctx.fill(); rr(HACK.x-34,HACK.y+22,20,20,7); ctx.fill();
@@ -543,11 +540,13 @@ function drawSweepers(){
     drawBroom(st.x+58, st.y+46, -0.35, 1.15, false);
     return;
   }
-  // the pair run with the stone, broom heads bracketing its line ahead.
+  // the pair run with the stone, BOTH broom heads scrubbing the ice
+  // directly in front of it — bristles at its leading edge, spray at the
+  // contact point, never sweeping empty ice above or below the line.
   // They hold their ground once the stone reaches the house.
   const runX = clamp(st.x-142, 330, 512);
-  drawSweeper(runX+8, clamp(st.y-58,300,470), st.team, st.x+78, st.y-78, 0, 0);
-  drawSweeper(runX-38, clamp(st.y+128,470,578), st.team, st.x+78, st.y+92, 2.4, 1);
+  drawSweeper(runX+8, clamp(st.y-92,292,470), st.team, st.x+86, st.y-34, 0, 0);
+  drawSweeper(runX-38, clamp(st.y+152,470,586), st.team, st.x+86, st.y+36, 2.4, 1);
   // consequence, readable in three seconds: who counts, what the sweep steals
   const counting = countingTeam();
   const bx=198, by=150;
@@ -558,6 +557,134 @@ function drawSweepers(){
         ? TEAMS[counting].name+' COUNTS — STEAL IT!'
         : 'CARRY IT ONTO THE BUTTON',
        bx, by+24, 20, '#ffffff');
+}
+/* Ground-level stone: granite body, team band, gooseneck handle.
+   (cx, baseY) is where it sits on the ice; rx sets its scale, so a stone
+   lower in frame (nearer the camera) is honestly larger than one farther. */
+function drawStone3D(cx, baseY, rx, team, tilt){
+  const ry=rx*0.30, bodyH=rx*0.52, topY=baseY-bodyH, T=TEAMS[team];
+  ctx.fillStyle='rgba(8,42,68,0.35)';
+  ctx.beginPath(); ctx.ellipse(cx+rx*0.08,baseY+ry*0.35,rx*1.06,ry*0.85,0,0,6.29); ctx.fill();
+  const side=()=>{ ctx.beginPath();
+    ctx.ellipse(cx,topY,rx,ry,0,Math.PI,0);
+    ctx.lineTo(cx+rx,baseY);
+    ctx.ellipse(cx,baseY,rx,ry,0,0,Math.PI);
+    ctx.closePath(); };
+  const g=ctx.createLinearGradient(cx-rx,0,cx+rx,0);
+  g.addColorStop(0,'#5b7284'); g.addColorStop(0.35,'#c7d6df'); g.addColorStop(1,'#43596a');
+  side(); ctx.fillStyle=g; ctx.fill();
+  ctx.save(); side(); ctx.clip();
+  // team band sits in the visible side wall, below the top surface rim
+  ctx.fillStyle=T.main; ctx.fillRect(cx-rx, topY+bodyH*0.58, rx*2, bodyH*0.42);
+  ctx.fillStyle='rgba(255,255,255,0.35)'; ctx.fillRect(cx-rx, topY+bodyH*0.58, rx*2, bodyH*0.12);
+  ctx.restore();
+  side(); ctx.strokeStyle='#22303c'; ctx.lineWidth=Math.max(2,rx*0.03); ctx.stroke();
+  const tg=ctx.createRadialGradient(cx-rx*0.3,topY-ry*0.4,4,cx,topY,rx);
+  tg.addColorStop(0,'#eef5f9'); tg.addColorStop(0.6,'#a9bfcd'); tg.addColorStop(1,'#5b7284');
+  ctx.fillStyle=tg; ctx.beginPath(); ctx.ellipse(cx,topY,rx,ry,0,0,6.29); ctx.fill();
+  ctx.strokeStyle=T.main; ctx.lineWidth=rx*0.07;
+  ctx.beginPath(); ctx.ellipse(cx,topY,rx*0.80,ry*0.80,0,0,6.29); ctx.stroke();
+  ctx.strokeStyle='#22303c'; ctx.lineWidth=Math.max(2,rx*0.03);
+  ctx.beginPath(); ctx.ellipse(cx,topY,rx,ry,0,0,6.29); ctx.stroke();
+  // gooseneck handle, tilted by the impact for the struck stone
+  ctx.save(); ctx.translate(cx,topY-ry*0.15); ctx.rotate(tilt||0);
+  ctx.fillStyle='#22303c';
+  rr(-rx*0.30,-rx*0.10,rx*0.14,rx*0.20,rx*0.05); ctx.fill();
+  rr(rx*0.16,-rx*0.10,rx*0.14,rx*0.20,rx*0.05); ctx.fill();
+  ctx.fillStyle=T.dark; rr(-rx*0.38,-rx*0.26,rx*0.76,rx*0.20,rx*0.10); ctx.fill();
+  ctx.fillStyle=T.main; rr(-rx*0.38,-rx*0.26,rx*0.76,rx*0.12,rx*0.06); ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,0.75)'; rr(-rx*0.28,-rx*0.23,rx*0.36,rx*0.05,rx*0.025); ctx.fill();
+  ctx.restore();
+}
+function sweeperAt(x,footY,team,headX,headY,phase,variant,sc){
+  ctx.save(); ctx.translate(x,footY); ctx.scale(sc,sc); ctx.translate(-x,-footY);
+  drawSweeper(x,footY,team, x+(headX-x)/sc, footY+(headY-footY)/sc, phase, variant);
+  ctx.restore();
+}
+/* The steal, happening: ground-level cover moment for shot 1. Crimson's
+   swept draw arrives and strikes GOLD off the button while both sweepers
+   are still scrubbing in front of it. No diagram labels, one clean moment,
+   every stone scaled by its distance from the camera. Gameplay itself
+   stays top-down; this is the staged cover camera. */
+function drawCoverSteal(){
+  // arena: dark surround, boards, ice plane running to the horizon
+  ctx.fillStyle='#082a44'; ctx.fillRect(0,84,W,564);
+  const ag=ctx.createLinearGradient(0,84,0,648);
+  ag.addColorStop(0,'#0b3a5c'); ag.addColorStop(0.3,'#0d4a73'); ag.addColorStop(1,'#082a44');
+  ctx.fillStyle=ag; ctx.fillRect(0,84,W,564);
+  ctx.fillStyle='rgba(255,255,255,0.05)';
+  for(let i=0;i<8;i++) if(i%2) ctx.fillRect(i*160,84,160,138);
+  text('P E B B L E W I C K   B O N S P I E L', 905, 158, 33, 'rgba(255,255,255,0.20)');
+  ctx.fillStyle='#f2b705'; ctx.fillRect(0,222,W,7);
+  ctx.fillStyle='#e8f4fc'; ctx.beginPath();
+  ctx.moveTo(120,229); ctx.lineTo(1160,229); ctx.lineTo(1280,648); ctx.lineTo(0,648);
+  ctx.closePath(); ctx.fill();
+  ctx.save(); ctx.beginPath();
+  ctx.moveTo(120,229); ctx.lineTo(1160,229); ctx.lineTo(1280,648); ctx.lineTo(0,648);
+  ctx.closePath(); ctx.clip();
+  // mown lanes converging on the house
+  for(let i=0;i<9;i++){ if(i%2) continue;
+    ctx.fillStyle='rgba(46,134,193,0.10)'; ctx.beginPath();
+    const tx=120+i*130;
+    ctx.moveTo(tx,229); ctx.lineTo(tx+130,229);
+    ctx.lineTo((tx+130-640)*1.55+640,648); ctx.lineTo((tx-640)*1.55+640,648);
+    ctx.closePath(); ctx.fill(); }
+  // house rings on the ground plane, button under the gold stone
+  const hx=880, hy=452;
+  const rings=[[340,'#1668b4'],[242,'#ffffff'],[152,'#d92b3a'],[74,'#ffffff']];
+  for(const [rad,col] of rings){ ctx.fillStyle=col;
+    ctx.beginPath(); ctx.ellipse(hx,hy,rad,rad*0.30,0,0,6.29); ctx.fill(); }
+  ctx.strokeStyle='rgba(8,42,68,0.35)'; ctx.lineWidth=3;
+  for(const [rad] of rings){ ctx.beginPath(); ctx.ellipse(hx,hy,rad,rad*0.30,0,0,6.29); ctx.stroke(); }
+  ctx.fillStyle='#082a44'; ctx.beginPath(); ctx.ellipse(hx,hy,13,5,0,0,6.29); ctx.fill();
+  // glossy wake behind the arriving crimson stone
+  ctx.fillStyle='rgba(46,134,193,0.30)'; ctx.beginPath();
+  ctx.moveTo(0,560); ctx.lineTo(520,486); ctx.lineTo(560,540); ctx.lineTo(0,648);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,0.75)'; ctx.beginPath();
+  ctx.moveTo(0,586); ctx.lineTo(520,508); ctx.lineTo(548,532); ctx.lineTo(0,632);
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+  // stones already in the house, scaled by distance
+  drawStone3D(1045,400,44,1,0.3);
+  drawStone3D(748,384,38,0,-0.4);
+  drawStone3D(1118,486,54,1,0.9);
+  drawStone3D(688,552,56,0,1.8);
+  // GOLD counting on the button, struck and starting to slide away
+  drawStone3D(888,460,92,1,0.16);
+  ctx.strokeStyle='#ffd94d'; ctx.lineWidth=5;
+  ctx.beginPath(); ctx.ellipse(888,460,108,35,0,0,6.29); ctx.stroke();
+  ctx.strokeStyle='rgba(8,42,68,0.8)'; ctx.lineWidth=3;
+  for(let i=0;i<4;i++){ const yy=402+i*22;
+    ctx.beginPath(); ctx.moveTo(994,yy); ctx.lineTo(994+54+i*16,yy-6); ctx.stroke(); }
+  // CRIMSON hero stone, nearest the camera, making contact
+  drawStone3D(592,530,134,0,-0.1);
+  // both sweepers drawn over the stone's edge: broom heads scrubbing the
+  // ice at its front corners, spray at the contact points
+  sweeperAt(408,462,0,664,444,0,0,0.92);
+  sweeperAt(272,618,0,686,550,2.4,1,1.14);
+  // impact: starburst + ice spray at the contact point — the steal proven
+  const ix=752, iy=450, r=mulberry32(99);
+  ctx.fillStyle='#ffd94d'; ctx.beginPath();
+  for(let i=0;i<16;i++){ const a=i/16*Math.PI*2, rad=i%2?19:46+r()*16;
+    const px=ix+Math.cos(a)*rad, py=iy+Math.sin(a)*rad*0.82;
+    i?ctx.lineTo(px,py):ctx.moveTo(px,py); }
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle='#ffffff'; ctx.lineCap='round';
+  for(let i=0;i<10;i++){ const a=-0.9+r()*1.8, len=40+r()*64;
+    ctx.lineWidth=4; ctx.beginPath(); ctx.moveTo(ix,iy);
+    ctx.lineTo(ix+Math.cos(a)*len, iy+Math.sin(a)*len*0.7-24); ctx.stroke(); }
+  ctx.strokeStyle='#082a44'; ctx.lineWidth=8;
+  ctx.font='800 46px "Segoe UI",system-ui,sans-serif';
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.strokeText('CLACK!', ix+6, iy-104);
+  text('CLACK!', ix+6, iy-104, 46, '#ffffff');
+  // stakes banner, same words as the sheet view
+  const bx=198, by=150;
+  ctx.fillStyle='#082a44'; rr(bx-172,by-48,344,96,18); ctx.fill();
+  ctx.strokeStyle='#f2b705'; ctx.lineWidth=4; rr(bx-172,by-48,344,96,18); ctx.stroke();
+  text('SWEEP!', bx, by-18, 44, '#ffd94d');
+  text('GOLD COUNTS — STEAL IT!', bx, by+24, 20, '#ffffff');
 }
 function drawHUD(){
   ctx.fillStyle='#082a44'; ctx.fillRect(0,0,W,84);
@@ -607,6 +734,19 @@ function drawControls(){
   if(G.phase==='over'){
     button('again', 520,660,240,48,'↻  PLAY AGAIN','#27ae60','#ffffff');
     text('R restarts · M mute', 26,684,18,'#cfeafb','left',600);
+    return;
+  }
+  if(G.phase==='sliding'){
+    // one clean moment: while the stone runs, the bar shrinks to the call,
+    // the broom energy and the sweep button — no weight bands competing
+    text(G.shotCall, 26, 684, 21, '#ffd94d', 'left');
+    text('BROOM ENERGY', 560, 664, 15, '#cfeafb', 'left');
+    ctx.fillStyle='rgba(255,255,255,0.18)'; rr(560,674,210,18,8); ctx.fill();
+    ctx.fillStyle=G.broomEnergy>30?'#f2c14e':'#d92b3a'; rr(560,674,210*G.broomEnergy/100,18,8); ctx.fill();
+    if(G.moving && (G.twoPlayer||G.moving.team===0))
+      button('sweep', 988,656,170,56,'🧹 SWEEP!', G.sweeping?'#d99a16':'#f2c14e','#3a2c00',G.sweeping);
+    else button('wait', 988,656,170,56,'…running…','#5d6d7e','#ffffff');
+    button('mute', 1170,660,84,48, save.muted?'🔇':'🔊','#5d6d7e','#ffffff');
     return;
   }
   // power meter with named weight bands
@@ -676,29 +816,32 @@ function drawBanner(){
 }
 function draw(){
   ctx.clearRect(0,0,W,H);
+  if(G.coverSteal){ drawCoverSteal(); drawHUD(); drawControls(); return; }
   drawSheet();
   if(G.phase==='aim') drawAim();
-  // while sweeping, the line to the button is the whole story: dotted path
+  // while sweeping, no dotted promise of a result: the brooms, the spray
+  // and the counting stone on the button tell the story; a pulse ring on
+  // the button marks the target without guaranteeing the outcome
   if(G.phase==='sliding' && G.sweeping && G.moving && G.broomEnergy>0){
-    const st=G.moving;
-    for(let i=1;i<=13;i++){ const t=i/14;
-      const px=lerp(st.x,BUTTON.x,t), py=lerp(st.y,BUTTON.y,t)-Math.sin(t*Math.PI)*22;
-      ctx.fillStyle='#ffffff'; ctx.beginPath(); ctx.arc(px,py,9.5,0,6.29); ctx.fill();
-      ctx.fillStyle=TEAMS[st.team].main; ctx.beginPath(); ctx.arc(px,py,6,0,6.29); ctx.fill(); }
-    ctx.strokeStyle=TEAMS[st.team].main; ctx.lineWidth=5;
+    ctx.strokeStyle=TEAMS[G.moving.team].main; ctx.lineWidth=5;
     ctx.beginPath(); ctx.arc(BUTTON.x,BUTTON.y,RBUT+12+Math.sin(G.time*6)*3,0,6.29); ctx.stroke();
   }
-  for(const s of G.stones)
-    drawStone(s, s===G.moving, (s===G.moving && G.sweeping) ? 1.55 : 1);
-  // ring the stone that currently counts: the consequence on the button
+  // the counting stone is drawn larger and ringed: the consequence the
+  // sweep is trying to steal must read at thumbnail size
   const inH=G.stones.filter(inHouse)
     .sort((a,b)=>dist(a.x,a.y,BUTTON.x,BUTTON.y)-dist(b.x,b.y,BUTTON.x,BUTTON.y));
-  if(inH.length && inH[0]!==G.moving){
-    const c=inH[0];
-    ctx.strokeStyle='#082a44'; ctx.lineWidth=7;
-    ctx.beginPath(); ctx.arc(c.x,c.y,STONE_R+9,0,6.29); ctx.stroke();
-    ctx.strokeStyle='#ffd94d'; ctx.lineWidth=4;
-    ctx.beginPath(); ctx.arc(c.x,c.y,STONE_R+9,0,6.29); ctx.stroke();
+  const countingStone = inH.length && inH[0]!==G.moving ? inH[0] : null;
+  // one scale language: hero and counting stones only moderately larger
+  // than the rest, never giants that fight the sheet's perspective
+  for(const s of G.stones)
+    drawStone(s, s===G.moving,
+      (s===G.moving && G.sweeping) ? 1.6 : s===countingStone ? 1.4 : 1);
+  if(countingStone){
+    const c=countingStone;
+    ctx.strokeStyle='#082a44'; ctx.lineWidth=8;
+    ctx.beginPath(); ctx.arc(c.x,c.y,STONE_R*1.4+10,0,6.29); ctx.stroke();
+    ctx.strokeStyle='#ffd94d'; ctx.lineWidth=5;
+    ctx.beginPath(); ctx.arc(c.x,c.y,STONE_R*1.4+10,0,6.29); ctx.stroke();
   }
   if(G.phase==='sliding') drawSweepers();
   for(const p of G.particles){
@@ -802,6 +945,7 @@ function stage(n){
               stageStone(0,706,CY+188,2.6,1)];
     const st=stageStone(0,492,CY+72,0.9,4); st.vx=168; st.vy=-16;
     G.stones.push(st); G.moving=st; G.phase='sliding'; G.sweeping=true; G.broomEnergy=62;
+    G.coverSteal=true;   // shot 1 is the ground-level steal moment
     for(let i=0;i<28;i++) G.trail.push({x:492-i*13,y:CY+72+i*3.1,a:0.9-i*0.028});
     G.shotCall='DRAW — sweep it onto the button';
   } else if(n===2){ // aiming into a busy house: curl path, guards, skip's broom
