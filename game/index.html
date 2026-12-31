@@ -574,9 +574,13 @@ function drawStone3D(cx, baseY, rx, team, tilt){
   g.addColorStop(0,'#5b7284'); g.addColorStop(0.35,'#c7d6df'); g.addColorStop(1,'#43596a');
   side(); ctx.fillStyle=g; ctx.fill();
   ctx.save(); side(); ctx.clip();
-  // team band sits in the visible side wall, below the top surface rim
-  ctx.fillStyle=T.main; ctx.fillRect(cx-rx, topY+bodyH*0.58, rx*2, bodyH*0.42);
-  ctx.fillStyle='rgba(255,255,255,0.35)'; ctx.fillRect(cx-rx, topY+bodyH*0.58, rx*2, bodyH*0.12);
+  // saturated team colour owns most of the side wall, so CRIMSON vs GOLD
+  // reads at thumbnail size instead of two grey metal discs
+  const bg=ctx.createLinearGradient(cx-rx,0,cx+rx,0);
+  bg.addColorStop(0,T.dark); bg.addColorStop(0.38,T.main);
+  bg.addColorStop(0.62,T.light); bg.addColorStop(1,T.dark);
+  ctx.fillStyle=bg; ctx.fillRect(cx-rx, topY+bodyH*0.34, rx*2, bodyH*0.66);
+  ctx.fillStyle='rgba(255,255,255,0.45)'; ctx.fillRect(cx-rx, topY+bodyH*0.34, rx*2, bodyH*0.10);
   ctx.restore();
   side(); ctx.strokeStyle='#22303c'; ctx.lineWidth=Math.max(2,rx*0.03); ctx.stroke();
   const tg=ctx.createRadialGradient(cx-rx*0.3,topY-ry*0.4,4,cx,topY,rx);
@@ -614,7 +618,22 @@ function drawCoverSteal(){
   ctx.fillStyle=ag; ctx.fillRect(0,84,W,564);
   ctx.fillStyle='rgba(255,255,255,0.05)';
   for(let i=0;i<8;i++) if(i%2) ctx.fillRect(i*160,84,160,138);
-  text('P E B B L E W I C K   B O N S P I E L', 905, 158, 33, 'rgba(255,255,255,0.20)');
+  // crowd + bunting fill the arena band: no empty ribbon, no watermark
+  const cr=mulberry32(7), skin=['#d9b08c','#b98a5e','#7d5a40','#caa27e'],
+        kit=['#a63a44','#c9a227','#3d6e96','#b9c9d4','#4a7d5e'];
+  ctx.globalAlpha=0.75;
+  for(let row=0;row<2;row++) for(let i=0;i<30;i++){
+    const px=404+i*29+(row%2)*14, py=146+row*38+cr()*5;
+    if(px>1246) continue;
+    ctx.fillStyle=kit[(cr()*kit.length)|0];
+    ctx.beginPath(); ctx.arc(px,py+13,10,Math.PI,0); ctx.fill();
+    ctx.fillStyle=skin[(cr()*skin.length)|0];
+    ctx.beginPath(); ctx.arc(px,py,8,0,6.29); ctx.fill(); }
+  ctx.globalAlpha=1;
+  for(let i=0;i<24;i++){ const px=384+i*37, sag=Math.sin(i/23*Math.PI)*14;
+    ctx.fillStyle=kit[i%kit.length]; ctx.beginPath();
+    ctx.moveTo(px,92+sag); ctx.lineTo(px+30,92+Math.sin((i+1)/23*Math.PI)*14);
+    ctx.lineTo(px+15,120+sag); ctx.closePath(); ctx.fill(); }
   ctx.fillStyle='#f2b705'; ctx.fillRect(0,222,W,7);
   ctx.fillStyle='#e8f4fc'; ctx.beginPath();
   ctx.moveTo(120,229); ctx.lineTo(1160,229); ctx.lineTo(1280,648); ctx.lineTo(0,648);
@@ -658,11 +677,11 @@ function drawCoverSteal(){
   for(let i=0;i<4;i++){ const yy=402+i*22;
     ctx.beginPath(); ctx.moveTo(994,yy); ctx.lineTo(994+54+i*16,yy-6); ctx.stroke(); }
   // CRIMSON hero stone, nearest the camera, making contact
-  drawStone3D(592,530,134,0,-0.1);
-  // both sweepers drawn over the stone's edge: broom heads scrubbing the
-  // ice at its front corners, spray at the contact points
-  sweeperAt(408,462,0,664,444,0,0,0.92);
-  sweeperAt(272,618,0,686,550,2.4,1,1.14);
+  drawStone3D(610,530,118,0,-0.1);
+  // broom heads scrub the ice just in front of the crimson stone's
+  // leading corners — never on the stone, never on the impact point
+  sweeperAt(408,462,0,676,508,0,0,0.92);
+  sweeperAt(272,618,0,676,570,2.4,1,1.14);
   // impact: starburst + ice spray at the contact point — the steal proven
   const ix=752, iy=450, r=mulberry32(99);
   ctx.fillStyle='#ffd94d'; ctx.beginPath();
@@ -947,7 +966,7 @@ function stage(n){
     G.stones.push(st); G.moving=st; G.phase='sliding'; G.sweeping=true; G.broomEnergy=62;
     G.coverSteal=true;   // shot 1 is the ground-level steal moment
     for(let i=0;i<28;i++) G.trail.push({x:492-i*13,y:CY+72+i*3.1,a:0.9-i*0.028});
-    G.shotCall='DRAW — sweep it onto the button';
+    G.shotCall='TAKEOUT — knock GOLD off the button';
   } else if(n===2){ // aiming into a busy house: curl path, guards, skip's broom
     G.thrown=[3,3]; G.turn=0; G.aimY=CY-84; G.power=63; G.spin=1;
     G.stones=[stageStone(1,BUTTON.x-34,CY+42,0.5,1), stageStone(0,618,CY-158,1.4,1),
