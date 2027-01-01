@@ -599,10 +599,7 @@ function drawAim(){
   ctx.beginPath(); ctx.arc(path.end.x,path.end.y,STONE_R+6,0,6.29); ctx.stroke();
   ctx.strokeStyle=TEAMS[team].main; ctx.lineWidth=5;
   ctx.beginPath(); ctx.arc(path.end.x,path.end.y,STONE_R+6,0,6.29); ctx.stroke();
-  const lx=clamp(path.end.x-150,190,1010), ly=clamp(path.end.y-72,SIDE_TOP+30,SIDE_BOT-30);
-  ctx.fillStyle='rgba(28,17,7,0.94)'; rr(lx-118,ly-20,236,40,20); ctx.fill();
-  ctx.strokeStyle=NIGHT.amber; ctx.lineWidth=3; rr(lx-118,ly-20,236,40,20); ctx.stroke();
-  text('STOPS HERE UNSWEPT', lx, ly+1, 19, '#fff6e0');
+  // ghost ring alone marks the unswept finish — no label pill competing
   // the skip's target on the aim line at the house: crosshair, no floating broom
   ctx.strokeStyle=TEAMS[team].main; ctx.lineWidth=6;
   ctx.beginPath(); ctx.arc(BUTTON.x,aimY,20,0,6.29); ctx.stroke();
@@ -613,9 +610,7 @@ function drawAim(){
   ctx.fillStyle=TEAMS[team].main;
   ctx.beginPath(); ctx.moveTo(HACK.x+52,CY-15); ctx.lineTo(HACK.x+92,CY); ctx.lineTo(HACK.x+52,CY+15);
   ctx.closePath(); ctx.fill();
-  ctx.fillStyle='rgba(28,17,7,0.94)'; rr(52,CY+96,252,42,21); ctx.fill();
-  ctx.strokeStyle='rgba(255,184,77,0.8)'; ctx.lineWidth=2.4; rr(52,CY+96,252,42,21); ctx.stroke();
-  text(spin>0?'CURL ↻ BENDS DOWN':'CURL ↺ BENDS UP', 178, CY+118, 20, '#ffd98a');
+  // curl direction reads from the dotted path itself; no second pill
 }
 /* One adult sweeper in festival kit: long legs mid-stride, tapered
    shaded jacket, scarf streaming behind, beanie, both gloved hands on
@@ -884,7 +879,8 @@ function drawCabin(x,y,s){
   paperLantern(101,-70,11,-1);
   ctx.restore();
 }
-function drawCoverSteal(){
+function drawCoverSteal(beat){
+  beat=beat||1;
   // night sky over the lake
   const ag=ctx.createLinearGradient(0,84,0,648);
   ag.addColorStop(0,'#0a1c3c'); ag.addColorStop(0.34,'#123058');
@@ -987,6 +983,39 @@ function drawCoverSteal(){
     ctx.strokeStyle=NIGHT.woodDark; ctx.lineWidth=7; ctx.lineCap='round';
     ctx.beginPath(); ctx.moveTo(lx,ly+lr*2.6); ctx.lineTo(lx,ly-lr*0.4); ctx.stroke();
     paperLantern(lx,ly-lr-6,lr,-1); }
+  if(beat===2){
+    // THE THROW: skip low in the hack, stone just released, dotted
+    // curl line running away across the lake toward the lit house
+    drawStone3D(880,452,70,1,0.16);
+    drawStone3D(1045,400,44,1,0.3); drawStone3D(1118,486,54,1,0.9);
+    for(let i=0;i<11;i++){ const t=i/10, px=430+t*400, py=540-t*78+Math.sin(t*2.4)*26;
+      ctx.fillStyle='#ffffff'; ctx.beginPath(); ctx.arc(px,py,7-t*3,0,6.29); ctx.fill();
+      ctx.fillStyle=TEAMS[0].main; ctx.beginPath(); ctx.arc(px,py,4.4-t*1.8,0,6.29); ctx.fill(); }
+    drawStone3D(372,556,84,0,0.5);
+    sweeperAt(196,640,0,292,606,1.2,1,1.22);
+  } else if(beat===3){
+    // THE SWEEP: stone mid-lake, both brooms biting ahead of it,
+    // GOLD waiting on the button — the carry is the whole decision
+    drawStone3D(888,452,78,1,0.16);
+    ctx.strokeStyle='#ffd94d'; ctx.lineWidth=5;
+    ctx.beginPath(); ctx.ellipse(888,452,94,30,0,0,6.29); ctx.stroke();
+    drawStone3D(1045,400,44,1,0.3); drawStone3D(1118,486,54,1,0.9);
+    drawStone3D(560,540,92,0,-0.2);
+    sweeperAt(352,500,0,596,540,0,0,0.98);
+    sweeperAt(238,640,0,604,592,2.4,1,1.18);
+  } else if(beat===4){
+    // THE SCORE: CRIMSON stones count in the house, sweepers celebrate
+    // with brooms raised — no modal over the sheet
+    drawStone3D(872,458,84,0,0.3);
+    drawStone3D(980,420,62,0,1.1);
+    drawStone3D(1045,400,44,1,0.3); drawStone3D(1118,500,56,1,0.9);
+    drawStone3D(752,500,58,1,1.8);
+    const cf=mulberry32(31), cols=['#d92b3a','#f2b705','#fff6e0','#7fb6d4'];
+    for(let i=0;i<70;i++){ ctx.fillStyle=cols[(cf()*4)|0];
+      ctx.beginPath(); ctx.arc(620+cf()*560,300+cf()*190,3+cf()*4,0,6.29); ctx.fill(); }
+    sweeperAt(360,560,0,520,540,0,0,1.05);
+    sweeperAt(210,650,0,420,612,2.4,1,1.2);
+  } else {
   // stones already in the house, scaled by distance
   drawStone3D(1045,400,44,1,0.3);
   drawStone3D(748,384,38,0,-0.4);
@@ -999,12 +1028,13 @@ function drawCoverSteal(){
   ctx.strokeStyle='rgba(8,42,68,0.8)'; ctx.lineWidth=3;
   for(let i=0;i<4;i++){ const yy=402+i*22;
     ctx.beginPath(); ctx.moveTo(994,yy); ctx.lineTo(994+54+i*16,yy-6); ctx.stroke(); }
-  // CRIMSON hero stone, nearest the camera, making contact
-  drawStone3D(610,530,118,0,-0.1);
-  // broom heads scrub the ice just in front of the crimson stone's
-  // leading corners — never on the stone, never on the impact point
-  sweeperAt(408,462,0,676,508,0,0,0.92);
-  sweeperAt(272,618,0,676,570,2.4,1,1.14);
+  // CRIMSON hero stone, nearest the camera, making contact — same
+  // scale family as the GOLD stone it strikes, not a boulder
+  drawStone3D(638,522,96,0,-0.1);
+  // broom heads scrub the ice at the stone's lower leading edge,
+  // well clear of the impact point up at the contact star
+  sweeperAt(408,462,0,640,548,0,0,0.92);
+  sweeperAt(272,618,0,646,602,2.4,1,1.14);
   // impact: starburst + ice spray at the contact point — the steal proven
   const ix=752, iy=450, r=mulberry32(99);
   ctx.fillStyle='#ffd94d'; ctx.beginPath();
@@ -1021,7 +1051,8 @@ function drawCoverSteal(){
   ctx.textAlign='center'; ctx.textBaseline='middle';
   ctx.strokeText('CLACK!', ix+6, iy-108);
   text('CLACK!', ix+6, iy-108, 48, '#fff6e0');
-  // stakes banner: a wooden festival sign, same words as the sheet view
+  }
+  // stakes banner: a wooden festival sign naming this beat's emotion
   const bx=198, by=150;
   glowPool(bx,by,210,0.20);
   const wg2=ctx.createLinearGradient(0,by-48,0,by+48);
@@ -1031,8 +1062,12 @@ function drawCoverSteal(){
   ctx.strokeStyle='rgba(255,217,138,0.5)'; ctx.lineWidth=1.8;
   rr(bx-163,by-39,326,78,10); ctx.stroke();
   paperLantern(bx-148,by,13,0); paperLantern(bx+148,by,13,1);
-  text('SWEEP!', bx, by-18, 44, '#ffd98a');
-  text('GOLD COUNTS — STEAL IT!', bx, by+24, 20, '#fff6e0');
+  const beatText={1:['SWEEP!','GOLD COUNTS — STEAL IT!'],
+    2:['THE THROW','DRAW — STOP ON THE BUTTON'],
+    3:['SWEEP!','CARRY IT HOME!'],
+    4:['CRIMSON SCORES 2','HAMMER PASSES TO GOLD']}[beat];
+  text(beatText[0], bx, by-18, beat===4?29:44, '#ffd98a');
+  text(beatText[1], bx, by+24, 20, '#fff6e0');
 }
 function drawHUD(){
   // festival signboard over the lake: dark timber, lantern-lit title,
@@ -1126,6 +1161,13 @@ function drawControls(){
     button('mute', 1170,660,84,48, save.muted?'🔇':'🔊','#5d6d7e','#ffffff');
     return;
   }
+  if(G.phase==='banner'){
+    // end scored: one quiet line and a real next-end button, no dashboard
+    text('End '+G.end+' of '+G.endsTotal+' complete', 26, 684, 20, '#cfeafb', 'left', 600);
+    button('next', 988,656,170,56,'NEXT END ▶','#27ae60','#ffffff');
+    button('mute', 1170,660,84,48, save.muted?'🔇':'🔊','#5d6d7e','#ffffff');
+    return;
+  }
   // power meter with named weight bands
   const mx=26, mw=452, my=660;
   const bands=[[0,52,'GUARD','#7fb8d9'],[52,74,'DRAW','#27ae60'],[74,88,'HIT','#e67e22'],[88,100,'TAKEOUT','#d92b3a']];
@@ -1162,17 +1204,17 @@ function drawControls(){
 function drawBanner(){
   if(G.phase==='banner' && G.banner){
     // the score announced on a lantern-lit timber sign over the house
-    glowPool(480,337,430,0.22);
-    const bg4=ctx.createLinearGradient(0,252,0,422);
+    glowPool(420,337,360,0.22);
+    const bg4=ctx.createLinearGradient(0,267,0,407);
     bg4.addColorStop(0,'rgba(48,30,15,0.96)'); bg4.addColorStop(1,'rgba(28,17,7,0.96)');
-    ctx.fillStyle=bg4; rr(150,252,660,170,18); ctx.fill();
+    ctx.fillStyle=bg4; rr(140,267,560,140,18); ctx.fill();
     ctx.strokeStyle=G.banner.team>=0?TEAMS[G.banner.team].main:NIGHT.amber;
-    ctx.lineWidth=6; rr(150,252,660,170,18); ctx.stroke();
-    ctx.strokeStyle='rgba(255,217,138,0.55)'; ctx.lineWidth=2; rr(162,264,636,146,14); ctx.stroke();
-    paperLantern(196,337,20,G.banner.team>=0?G.banner.team:-1);
-    paperLantern(764,337,20,G.banner.team>=0?1-G.banner.team:-1);
-    text(G.banner.title, 480, 318, 56, '#fff6e0');
-    text(G.banner.sub, 480, 374, 25, '#ffd98a', 'center', 600);
+    ctx.lineWidth=6; rr(140,267,560,140,18); ctx.stroke();
+    ctx.strokeStyle='rgba(255,217,138,0.55)'; ctx.lineWidth=2; rr(151,278,538,118,14); ctx.stroke();
+    paperLantern(178,337,17,G.banner.team>=0?G.banner.team:-1);
+    paperLantern(662,337,17,G.banner.team>=0?1-G.banner.team:-1);
+    text(G.banner.title, 420, 323, 45, '#fff6e0');
+    text(G.banner.sub, 420, 368, 23, '#ffd98a', 'center', 600);
   }
   if(G.phase==='menu'){
     ctx.fillStyle='rgba(10,24,48,0.90)'; rr(270,150,740,330,20); ctx.fill();
@@ -1204,7 +1246,7 @@ function drawBanner(){
 }
 function draw(){
   ctx.clearRect(0,0,W,H);
-  if(G.coverSteal){ drawCoverSteal(); drawHUD(); drawControls(); return; }
+  if(G.coverSteal){ drawCoverSteal(G.coverBeat||1); drawHUD(); drawControls(); return; }
   drawSheet();
   if(G.phase==='aim') drawAim();
   // while sweeping, no dotted promise of a result: the brooms, the spray
@@ -1296,6 +1338,7 @@ function pressButton(id){
   else if(id==='spinL' && G.phase==='aim' && !isAiTurn()) G.spin=-1;
   else if(id==='spinR' && G.phase==='aim' && !isAiTurn()) G.spin=1;
   else if(id==='throw' && G.phase==='aim' && !isAiTurn()) deliver(G.turn,G.aimY,G.power,G.spin);
+  else if(id==='next' && G.phase==='banner') afterBanner();
   else if(id==='sweep') G.sweeping=true;
   else if(id==='mute'){ save.muted=!save.muted; persist(); if(save.muted){sndSlide(0);sndSweep(false);} }
 }
@@ -1333,24 +1376,25 @@ function stage(n){
               stageStone(0,706,CY+188,2.6,1)];
     const st=stageStone(0,492,CY+72,0.9,4); st.vx=168; st.vy=-16;
     G.stones.push(st); G.moving=st; G.phase='sliding'; G.sweeping=true; G.broomEnergy=62;
-    G.coverSteal=true;   // shot 1 is the ground-level steal moment
+    G.coverSteal=true; G.coverBeat=1;   // shot 1: ground-level steal
     for(let i=0;i<28;i++) G.trail.push({x:492-i*13,y:CY+72+i*3.1,a:0.9-i*0.028});
     G.shotCall='TAKEOUT — knock GOLD off the button';
-  } else if(n===2){ // aiming into a busy house: curl path, guards, skip's broom
+  } else if(n===2){ // THE THROW, same ground-level night camera
     G.thrown=[3,3]; G.turn=0; G.aimY=CY-84; G.power=63; G.spin=1;
-    G.stones=[stageStone(1,BUTTON.x-34,CY+42,0.5,1), stageStone(0,618,CY-158,1.4,1),
-              stageStone(1,BUTTON.x+84,CY-104,2.4,2), stageStone(0,BUTTON.x-128,CY+118,0.7,2),
-              stageStone(1,600,CY+128,1.9,3), stageStone(0,BUTTON.x+128,CY+96,2.9,3)];
-    updateShotCall();
+    G.stones=[stageStone(1,BUTTON.x-34,CY+42,0.5,1)];
+    const st2=stageStone(0,492,CY+72,0.9,4); st2.vx=150; st2.vy=-12;
+    G.stones.push(st2); G.moving=st2; G.phase='sliding'; G.broomEnergy=100;
+    G.coverSteal=true; G.coverBeat=2;
+    G.shotCall='DRAW — stop on the button';
   } else if(n===3){ // takeout impact, stones packed around the button
     G.thrown=[5,5]; G.turn=0;
     G.stones=[stageStone(0,BUTTON.x-104,CY-20,0.7,6), stageStone(1,BUTTON.x-20,CY-36,1.9,4),
               stageStone(1,BUTTON.x+92,CY+72,0.2,5), stageStone(0,BUTTON.x+28,CY+132,2.8,4),
               stageStone(1,BUTTON.x-150,CY+108,1.3,3), stageStone(0,604,CY-150,0.4,5)];
-    const st=G.stones[0]; st.vx=205; st.vy=-26; G.moving=st; G.phase='sliding'; G.broomEnergy=88;
-    spawnBurst(BUTTON.x-62,CY-28,30);
-    addFloater(BUTTON.x-40,CY-168,'TAKEOUT!','#8f1622');
-    G.shotCall='TAKEOUT — clear the house';
+    const st=G.stones[0]; st.vx=205; st.vy=-26; G.moving=st; G.phase='sliding';
+    G.sweeping=true; G.broomEnergy=64;
+    G.coverSteal=true; G.coverBeat=3;   // THE SWEEP, same camera
+    G.shotCall='SWEEP — carry it home';
   } else if(n===4){ // end scored over a full house, hammer passes
     G.thrown=[6,6]; G.turn=1;
     G.stones=[stageStone(0,BUTTON.x-24,CY+14,0.4,6), stageStone(0,BUTTON.x+64,CY-56,1.1,5),
@@ -1359,6 +1403,7 @@ function stage(n){
     G.score=[6,3]; G.hammer=1;
     G.banner={title:'CRIMSON SCORES 2', sub:'Hammer passes to GOLD 🔨', team:0};
     G.phase='banner'; G.bannerT=99;
+    G.coverSteal=true; G.coverBeat=4;   // THE SCORE, no modal over house
     spawnConfetti(0);
   }
 }
