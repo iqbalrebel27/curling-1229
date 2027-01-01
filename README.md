@@ -1,11 +1,14 @@
-# PEBBLEWICK — the broom decides how far the stone believes
+# LANTERNWICK — sweep by lantern light
 
 [![make.fun · best-curling-game-20261228-2125](https://make.fun/badge/best-curling-game-20261228-2125.svg)](https://make.fun/bounty/best-curling-game-20261228-2125)
 [![rank](https://make.fun/badge/best-curling-game-20261228-2125/iqbalrebel27/curling-1229/rank.svg)](https://make.fun/bounty/best-curling-game-20261228-2125/leaderboard)
 [![reward](https://make.fun/badge/best-curling-game-20261228-2125/iqbalrebel27/curling-1229/reward.svg)](https://make.fun/bounty/best-curling-game-20261228-2125)
 
 A complete top-down curling game in one static page — no network, no build
-step. Open `game/index.html` in a desktop browser and play.
+step. Open `game/index.html` in a desktop browser and play. The match is
+Lanternwick's longest-night bonspiel: a sheet cut into a frozen mountain
+lake, played under paper lanterns and string lights, pine shore and the
+log clubhouse behind the house.
 
 Every stone is thrown a touch light on purpose. Sweeping is what carries it
 home: brush the ice and the stone runs further and straighter, but your
@@ -25,12 +28,14 @@ the last one. That one decision — sweep now, or save the brooms — is the gam
 - Physics you can feel: a turning stone curls more as it slows, sweeping
   cuts friction and straightens the line, stones collide and roll, and the
   dotted line shows where an unswept stone would finish.
-- **Broadcast sheet:** the house fills the right of the frame — saturated
-  rings, chunky team-banded stones — and two big sweepers fill the left,
-  running with the stone, broom heads biting the ice ahead of it, spray
-  flying, a glossy swept trail behind and the dotted line to the button
-  ahead. The stone that counts is ringed gold, so the consequence of every
-  sweep — steal the button or watch them keep it — reads at a glance.
+- **One lantern-lit world in every view:** indigo night, teal lake ice with
+  frost cracks and lantern reflections, snow banks, pine silhouettes and
+  string lights over both boards; the house glows amber at the far end.
+  Two adult sweepers in festival kit — scarves streaming, beanies, broom
+  heads biting the ice ahead of the stone, spray flying — run with every
+  delivery, and the stone that counts is ringed gold, so the consequence
+  of every sweep reads at a glance. The cover frame drops to ice level:
+  the steal landing under the moon, clubhouse windows lit behind.
 
 ## Controls
 
@@ -56,5 +61,5 @@ WebAudio — slide, clack, swish, chime — so the game works fully offline.
 - `screenshots/` — four frames rendered by the game's own `?shot=` staging.
 - `DOSSIER.md` — design and rules notes.
 
-MIT licensed. An original game; Pebblewick, Skip Morag and every pixel and
+MIT licensed. An original game; Lanternwick, Skip Morag and every pixel and
 sound in it were made for this entry.

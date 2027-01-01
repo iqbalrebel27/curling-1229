@@ -1,4 +1,4 @@
-// PEBBLEWICK — the broom decides how far the stone believes.
+// LANTERNWICK — sweep by lantern light.
 // A complete top-down curling game (Node 22, standard library only): the game
 // is this directory's game/ folder, plain static files a desktop browser loads
 // offline (game/index.html, canvas 2D, no library and no network request).

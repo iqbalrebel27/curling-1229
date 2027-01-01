@@ -2,9 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>PEBBLEWICK — the broom decides how far the stone believes</title>
+<title>LANTERNWICK — sweep by lantern light</title>
 <style>
-  html,body{margin:0;padding:0;background:#0d2b3e;height:100%;overflow:hidden}
+  html,body{margin:0;padding:0;background:#070f1e;height:100%;overflow:hidden}
   #wrap{display:flex;align-items:center;justify-content:center;height:100vh}
   canvas{box-shadow:0 18px 60px rgba(0,0,0,.55);border-radius:10px;cursor:crosshair}
 </style>
@@ -14,10 +14,12 @@
 <script>
 'use strict';
 /* ============================================================
-   PEBBLEWICK — the broom decides how far the stone believes.
-   A complete top-down curling game in one static file.
-   Every stone is thrown a touch light; sweeping carries it
-   home, but the sweepers tire. Aim, spin, weight, sweep.
+   LANTERNWICK — sweep by lantern light.
+   A complete top-down curling game in one static file: the
+   longest-night bonspiel on a frozen mountain lake, played
+   under paper lanterns and string lights. Every stone is
+   thrown a touch light; sweeping carries it home, but the
+   sweepers tire. Aim, spin, weight, sweep.
    ============================================================ */
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
 const W = 1280, H = 720;
@@ -38,9 +40,15 @@ const HOG_FAR = 545, HOG_NEAR = 285, BACK = 1196;
 const SIDE_TOP = SHEET.y+16, SIDE_BOT = SHEET.y+SHEET.h-16;
 const FRICTION = 100;                           // draw weight 64 stops on the button
 const TEAMS = [
-  {name:'CRIMSON', short:'CRI', main:'#d92b3a', dark:'#8f1622', light:'#ff7a86', skin:'#f2c49b'},
-  {name:'GOLD',    short:'GLD', main:'#f2b705', dark:'#a87c00', light:'#ffd94d', skin:'#c98a5a'},
+  {name:'CRIMSON', short:'CRI', main:'#e0323f', dark:'#7d1220', light:'#ff8a7a', skin:'#eec39e', kit:'#8e1f2e', kitDark:'#5d1220'},
+  {name:'GOLD',    short:'GLD', main:'#f5b81e', dark:'#8a5d00', light:'#ffe08a', skin:'#b97e52', kit:'#b07d14', kitDark:'#6e4c08'},
 ];
+/* Lanternwick palette: indigo night, teal lake ice, amber lantern light.
+   One world in every view — cover, aim, takeout and the score banner all
+   sit on the same frozen lake under the same string lights. */
+const NIGHT = {sky:'#0a1730', sky2:'#12294d', pine:'#0d2b33', pine2:'#14404a',
+  snow:'#dcebf5', iceA:'#bfe0ee', iceB:'#8fc3dd', iceC:'#6fa8c8',
+  amber:'#ffb84d', amberHot:'#ffd98a', wood:'#4a2f1d', woodDark:'#2e1c11'};
 const ENDS_TOTAL = 6, STONES_PER_END = 6;
 
 /* ---------- persistent career (localStorage, versioned) ---------- */
@@ -334,72 +342,219 @@ function text(str,x,y,size,color,align,weight){
   ctx.fillStyle=color; ctx.font=(weight||800)+' '+size+'px "Segoe UI",system-ui,sans-serif';
   ctx.textAlign=align||'center'; ctx.textBaseline='middle'; ctx.fillText(str,x,y);
 }
+/* ----- Lanternwick world dressing, shared by every view ----- */
+function glowPool(x,y,rad,alpha){
+  const g=ctx.createRadialGradient(x,y,4,x,y,rad);
+  g.addColorStop(0,'rgba(255,184,77,'+alpha+')');
+  g.addColorStop(0.55,'rgba(255,150,50,'+(alpha*0.38)+')');
+  g.addColorStop(1,'rgba(255,140,40,0)');
+  ctx.fillStyle=g; ctx.beginPath(); ctx.arc(x,y,rad,0,6.29); ctx.fill();
+}
+function paperLantern(x,y,r,team){
+  // ribbed paper lantern: warm body, dark caps, soft halo
+  glowPool(x,y,r*3.4,0.34);
+  const g=ctx.createRadialGradient(x-r*0.3,y-r*0.3,2,x,y,r*1.15);
+  g.addColorStop(0,'#fff3d0'); g.addColorStop(0.55,NIGHT.amberHot); g.addColorStop(1,'#e07f1f');
+  ctx.fillStyle=g; ctx.beginPath(); ctx.ellipse(x,y,r*0.86,r,0,0,6.29); ctx.fill();
+  ctx.strokeStyle='rgba(146,64,10,0.45)'; ctx.lineWidth=1.6;
+  for(let i=-2;i<=2;i++){ ctx.beginPath();
+    ctx.ellipse(x,y,Math.max(2,r*0.86*Math.cos(i*0.42)),r,0,0,6.29); ctx.stroke(); }
+  ctx.fillStyle=team>=0?TEAMS[team].dark:NIGHT.woodDark;
+  rr(x-r*0.42,y-r-4,r*0.84,7,3); ctx.fill();
+  rr(x-r*0.42,y+r-3,r*0.84,7,3); ctx.fill();
+}
+function stringLights(x0,x1,y,sag,bulbs,seed){
+  // one catenary of festival bulbs; alternate amber / crimson / teal glass
+  const cols=['#ffd98a','#ff8a7a','#8fe3d8','#ffd98a','#ffb84d'];
+  ctx.strokeStyle='rgba(10,18,34,0.85)'; ctx.lineWidth=2.4;
+  ctx.beginPath();
+  for(let i=0;i<=40;i++){ const t=i/40, px=lerp(x0,x1,t),
+      py=y+Math.sin(t*Math.PI)*sag;
+    i?ctx.lineTo(px,py):ctx.moveTo(px,py); }
+  ctx.stroke();
+  const r=mulberry32(seed||5);
+  for(let i=0;i<bulbs;i++){ const t=(i+0.5)/bulbs,
+      px=lerp(x0,x1,t), py=y+Math.sin(t*Math.PI)*sag;
+    const flick=0.86+0.14*Math.sin(G.time*2.4+i*1.7+r()*2);
+    glowPool(px,py+9,26,0.30*flick);
+    ctx.strokeStyle='rgba(10,18,34,0.9)'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(px,py); ctx.lineTo(px,py+6); ctx.stroke();
+    ctx.fillStyle=cols[i%cols.length];
+    ctx.beginPath(); ctx.ellipse(px,py+11,5.2,6.6,0,0,6.29); ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,0.85)';
+    ctx.beginPath(); ctx.ellipse(px-1.6,py+8.6,1.7,2.4,0,0,6.29); ctx.fill(); }
+}
+function pineTree(x,baseY,h,col){
+  // layered spruce silhouette with a dusting of snow on the top boughs
+  ctx.fillStyle=NIGHT.woodDark; ctx.fillRect(x-3,baseY-h*0.16,6,h*0.16);
+  for(let i=0;i<4;i++){ const w=h*(0.52-i*0.105), ty=baseY-h*(0.10+i*0.21);
+    ctx.fillStyle=i%2?col:NIGHT.pine;
+    ctx.beginPath(); ctx.moveTo(x-w/2,ty); ctx.lineTo(x,ty-h*0.34);
+    ctx.lineTo(x+w/2,ty); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle='rgba(220,235,245,0.5)'; ctx.lineWidth=2.4; ctx.lineCap='round';
+    ctx.beginPath(); ctx.moveTo(x-w*0.30,ty-h*0.13); ctx.lineTo(x-w*0.10,ty-h*0.24);
+    ctx.moveTo(x+w*0.08,ty-h*0.26); ctx.lineTo(x+w*0.30,ty-h*0.12); ctx.stroke(); }
+}
+function mountainRidge(yBase,h,seed,col,snowCol){
+  const r=mulberry32(seed), pts=[];
+  for(let x=-40;x<=W+40;x+=86) pts.push([x, yBase-h*(0.35+r()*0.65)]);
+  ctx.fillStyle=col; ctx.beginPath(); ctx.moveTo(-40,yBase);
+  for(const [x,y] of pts) ctx.lineTo(x,y);
+  ctx.lineTo(W+40,yBase); ctx.closePath(); ctx.fill();
+  ctx.fillStyle=snowCol;
+  for(const [x,y] of pts){ if(y>yBase-h*0.72) continue;
+    ctx.beginPath(); ctx.moveTo(x-20,y+22); ctx.lineTo(x,y);
+    ctx.lineTo(x+20,y+22); ctx.lineTo(x+7,y+15); ctx.lineTo(x-2,y+24);
+    ctx.lineTo(x-10,y+14); ctx.closePath(); ctx.fill(); }
+}
+function starField(y0,y1,n,seed,alpha){
+  const r=mulberry32(seed);
+  for(let i=0;i<n;i++){ const x=r()*W, y=y0+r()*(y1-y0), s=r()*1.9+0.6;
+    ctx.globalAlpha=(0.35+r()*0.65)*(alpha||1);
+    ctx.fillStyle='#eaf4ff'; ctx.beginPath(); ctx.arc(x,y,s,0,6.29); ctx.fill(); }
+  ctx.globalAlpha=1;
+}
 function drawSheet(){
-  // broadcast arena: deep-blue surround, gold boards, ice fills the frame
-  ctx.fillStyle='#082a44'; ctx.fillRect(0,64,W,H-64);
-  ctx.fillStyle='#f2b705'; ctx.fillRect(0,84,W,6); ctx.fillRect(0,606,W,6);
-  // ice: saturated cyan-white, brighter toward the house end
-  ctx.fillStyle='#d9effc'; rr(SHEET.x,SHEET.y,SHEET.w,SHEET.h,16); ctx.fill();
-  // mown lane stripes so no part of the sheet reads as empty
+  // the lake at night: snow banks and pines frame the ice, string lights
+  // sag over both boards, lantern posts throw amber pools onto the sheet
+  const sky=ctx.createLinearGradient(0,64,0,H);
+  sky.addColorStop(0,'#0d2142'); sky.addColorStop(0.5,'#0a1a33'); sky.addColorStop(1,'#071224');
+  ctx.fillStyle=sky; ctx.fillRect(0,64,W,H-64);
+  starField(84,120,46,31,0.8);
+  // pine silhouettes behind the far board and along the near bank
+  const pr=mulberry32(17);
+  for(let i=0;i<26;i++){ const x=6+i*50+pr()*22;
+    pineTree(x,104,44+pr()*30,NIGHT.pine2); }
+  for(let i=0;i<26;i++){ const x=16+i*50+pr()*22;
+    pineTree(x,650,40+pr()*26,NIGHT.pine2); }
+  // snow banks the sheet is cut into
+  ctx.fillStyle=NIGHT.snow; rr(SHEET.x-10,SHEET.y-8,SHEET.w+20,SHEET.h+16,22); ctx.fill();
+  ctx.fillStyle='rgba(140,175,205,0.55)';
+  rr(SHEET.x-10,SHEET.y+SHEET.h+2,SHEET.w+20,7,4); ctx.fill();
+  // lake ice: teal gradient, paler toward the lantern-lit house end
+  const ig=ctx.createLinearGradient(SHEET.x,0,SHEET.x+SHEET.w,0);
+  ig.addColorStop(0,NIGHT.iceB); ig.addColorStop(0.55,NIGHT.iceA); ig.addColorStop(1,'#d3ecf6');
+  ctx.fillStyle=ig; rr(SHEET.x,SHEET.y,SHEET.w,SHEET.h,16); ctx.fill();
   ctx.save(); rr(SHEET.x,SHEET.y,SHEET.w,SHEET.h,16); ctx.clip();
+  // frozen lane bands + frost cracks + trapped bubbles: real lake ice
   for(let i=0;i<16;i++){ if(i%2) continue;
-    ctx.fillStyle='rgba(46,134,193,0.08)'; ctx.fillRect(SHEET.x+i*77,SHEET.y,77,SHEET.h); }
-  // no watermark, no crest: the delivery end belongs to the sweepers
-  ctx.fillStyle='rgba(255,255,255,0.35)';
+    ctx.fillStyle='rgba(23,92,128,0.10)'; ctx.fillRect(SHEET.x+i*77,SHEET.y,77,SHEET.h); }
   const r=mulberry32(42);
-  for(let i=0;i<70;i++){ ctx.fillRect(SHEET.x+8+r()*(SHEET.w-16), SHEET.y+8+r()*(SHEET.h-16), 3, 3); }
+  ctx.strokeStyle='rgba(255,255,255,0.5)'; ctx.lineWidth=1.6;
+  for(let i=0;i<26;i++){ let x=SHEET.x+r()*SHEET.w, y=SHEET.y+r()*SHEET.h;
+    ctx.beginPath(); ctx.moveTo(x,y);
+    for(let k=0;k<4;k++){ x+=(r()-0.3)*66; y+=(r()-0.5)*44; ctx.lineTo(x,y); }
+    ctx.stroke(); }
+  ctx.fillStyle='rgba(255,255,255,0.4)';
+  for(let i=0;i<110;i++){ ctx.beginPath();
+    ctx.arc(SHEET.x+8+r()*(SHEET.w-16), SHEET.y+8+r()*(SHEET.h-16), 1+r()*2.4, 0, 6.29); ctx.fill(); }
+  // lantern reflections smeared down the ice toward the viewer
+  for(const lx of [180,470,760,1050]){
+    const rg=ctx.createLinearGradient(0,SHEET.y,0,SHEET.y+150);
+    rg.addColorStop(0,'rgba(255,184,77,0.30)'); rg.addColorStop(1,'rgba(255,184,77,0)');
+    ctx.fillStyle=rg; ctx.fillRect(lx-13,SHEET.y,26,150);
+    const rg2=ctx.createLinearGradient(0,SHEET.y+SHEET.h,0,SHEET.y+SHEET.h-150);
+    rg2.addColorStop(0,'rgba(255,184,77,0.26)'); rg2.addColorStop(1,'rgba(255,184,77,0)');
+    ctx.fillStyle=rg2; ctx.fillRect(lx+120-13,SHEET.y+SHEET.h-150,26,150); }
   ctx.restore();
-  ctx.strokeStyle='#1b6ca8'; ctx.lineWidth=5; rr(SHEET.x,SHEET.y,SHEET.w,SHEET.h,16); ctx.stroke();
-  // free-guard zone: bold tinted band in front of the house
-  ctx.fillStyle='rgba(242,183,5,0.20)';
+  ctx.strokeStyle='#2c6d94'; ctx.lineWidth=4; rr(SHEET.x,SHEET.y,SHEET.w,SHEET.h,16); ctx.stroke();
+  // free-guard zone: warm tinted band in front of the house
+  ctx.fillStyle='rgba(255,164,60,0.20)';
   ctx.fillRect(HOG_FAR, SIDE_TOP, BUTTON.x-R12-HOG_FAR, SIDE_BOT-SIDE_TOP);
-  // swept trail: wide glossy melted streak with a bright core
+  // swept trail: glossy melted streak with a bright core
   for(const t of G.trail){
-    ctx.fillStyle='rgba(46,134,193,'+(t.a*0.42)+')';
+    ctx.fillStyle='rgba(23,92,128,'+(t.a*0.42)+')';
     ctx.beginPath(); ctx.ellipse(t.x,t.y,34,17,0,0,6.29); ctx.fill();
-    ctx.fillStyle='rgba(255,255,255,'+(t.a*0.95)+')';
+    ctx.fillStyle='rgba(255,246,224,'+(t.a*0.95)+')';
     ctx.beginPath(); ctx.ellipse(t.x,t.y,24,10,0,0,6.29); ctx.fill();
   }
-  // lines
-  ctx.strokeStyle='rgba(11,74,120,0.75)'; ctx.lineWidth=4;
+  // painted lines under the ice
+  ctx.strokeStyle='rgba(13,64,96,0.8)'; ctx.lineWidth=4;
   ctx.beginPath(); ctx.moveTo(SHEET.x+10,CY); ctx.lineTo(SHEET.x+SHEET.w-10,CY); ctx.stroke();
-  ctx.strokeStyle='#d92b3a'; ctx.lineWidth=9;
+  ctx.strokeStyle='#c12736'; ctx.lineWidth=9;
   for(const hx of [HOG_NEAR,HOG_FAR]){ ctx.beginPath(); ctx.moveTo(hx,SIDE_TOP); ctx.lineTo(hx,SIDE_BOT); ctx.stroke(); }
-  ctx.strokeStyle='rgba(11,74,120,0.85)'; ctx.lineWidth=5;
+  ctx.strokeStyle='rgba(13,64,96,0.85)'; ctx.lineWidth=5;
   ctx.beginPath(); ctx.moveTo(BUTTON.x,SIDE_TOP); ctx.lineTo(BUTTON.x,SIDE_BOT); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(BACK,SIDE_TOP); ctx.lineTo(BACK,SIDE_BOT); ctx.stroke();
-  // house: saturated rings, thick white separators, ring numerals
-  const rings=[[R12,'#1668b4'],[R8,'#ffffff'],[R4,'#d92b3a'],[RBUT,'#ffffff']];
+  // house: deep sapphire, ivory, crimson, amber button — festival paint
+  const rings=[[R12,'#14497e'],[R8,'#f4f8fb'],[R4,'#c12736'],[RBUT,'#f7ead2']];
   for(const [rad,col] of rings){ ctx.fillStyle=col; ctx.beginPath(); ctx.arc(BUTTON.x,BUTTON.y,rad,0,6.29); ctx.fill(); }
-  ctx.strokeStyle='#ffffff'; ctx.lineWidth=5;
+  // lantern light pooling on the house so the target glows in the night
+  ctx.save(); ctx.beginPath(); ctx.arc(BUTTON.x,BUTTON.y,R12,0,6.29); ctx.clip();
+  glowPool(BUTTON.x-70,BUTTON.y-96,R12*1.15,0.20);
+  const hg=ctx.createLinearGradient(0,BUTTON.y-R12,0,BUTTON.y+R12);
+  hg.addColorStop(0,'rgba(255,255,255,0.16)'); hg.addColorStop(1,'rgba(6,24,48,0.20)');
+  ctx.fillStyle=hg; ctx.fillRect(BUTTON.x-R12,BUTTON.y-R12,R12*2,R12*2);
+  ctx.restore();
+  ctx.strokeStyle='rgba(255,255,255,0.9)'; ctx.lineWidth=4;
   for(const [rad] of rings){ ctx.beginPath(); ctx.arc(BUTTON.x,BUTTON.y,rad,0,6.29); ctx.stroke(); }
-  ctx.strokeStyle='rgba(8,42,68,0.45)'; ctx.lineWidth=2;
-  for(const [rad] of rings){ ctx.beginPath(); ctx.arc(BUTTON.x,BUTTON.y,rad+3,0,6.29); ctx.stroke(); }
-  ctx.fillStyle='#082a44'; ctx.beginPath(); ctx.arc(BUTTON.x,BUTTON.y,7,0,6.29); ctx.fill();
-  // no diagram labels on the sheet: lines and the tinted free-guard band
-  // read as a broadcast rink, and the rules speak through messages
-  // hack: chunky starting block
-  ctx.fillStyle='#34495e'; rr(HACK.x-34,HACK.y-42,20,84,7); ctx.fill();
-  ctx.fillStyle='#f2b705'; rr(HACK.x-34,HACK.y-42,20,20,7); ctx.fill(); rr(HACK.x-34,HACK.y+22,20,20,7); ctx.fill();
+  ctx.fillStyle=NIGHT.amber; ctx.beginPath(); ctx.arc(BUTTON.x,BUTTON.y,11,0,6.29); ctx.fill();
+  ctx.strokeStyle='#8a5d00'; ctx.lineWidth=3;
+  ctx.beginPath(); ctx.arc(BUTTON.x,BUTTON.y,11,0,6.29); ctx.stroke();
+  ctx.fillStyle='#3a2c00'; ctx.beginPath(); ctx.arc(BUTTON.x,BUTTON.y,4,0,6.29); ctx.fill();
+  // hack: iron starting block set in the ice, lantern pair beside it
+  ctx.fillStyle='#22303c'; rr(HACK.x-34,HACK.y-42,20,84,7); ctx.fill();
+  ctx.fillStyle=NIGHT.amber; rr(HACK.x-34,HACK.y-42,20,20,7); ctx.fill(); rr(HACK.x-34,HACK.y+22,20,20,7); ctx.fill();
+  // delivery end lived-in: spare stones racked on timber, boot prints in
+  // the frost leading to the hack — the left of the sheet is a place too
+  ctx.fillStyle='rgba(6,24,48,0.30)';
+  ctx.beginPath(); ctx.ellipse(118,196,86,16,0,0,6.29); ctx.fill();
+  ctx.fillStyle=NIGHT.wood; rr(44,178,150,15,6); ctx.fill();
+  ctx.fillStyle=NIGHT.woodDark; rr(54,193,12,20,4); rr(172,193,12,20,4); ctx.fill();
+  drawStone({team:0,x:82,y:158,rot:0.5,num:5},false,0.92);
+  drawStone({team:1,x:136,y:156,rot:2.2,num:6},false,0.92);
+  paperLantern(196,158,13,-1);
+  ctx.fillStyle='rgba(23,92,128,0.35)';
+  for(let i=0;i<7;i++){ const fx=150+i*34, fy=470+((i%2)?16:-8);
+    ctx.beginPath(); ctx.ellipse(fx,fy,11,5.4,(i%2)?0.5:-0.4,0,6.29); ctx.fill(); }
+  // string lights over both boards + lantern posts at the sheet corners
+  stringLights(30,640,86,17,13,5); stringLights(640,1250,86,17,13,9);
+  stringLights(30,640,602,15,13,13); stringLights(640,1250,602,15,13,21);
+  for(const [lx,ly] of [[52,128],[1228,128],[52,568],[1228,568]]){
+    ctx.strokeStyle=NIGHT.woodDark; ctx.lineWidth=6; ctx.lineCap='round';
+    ctx.beginPath(); ctx.moveTo(lx,ly+34); ctx.lineTo(lx,ly-6); ctx.stroke();
+    paperLantern(lx,ly-20,15,-1); }
 }
 function drawStone(s, highlight, scale){
-  const R = STONE_R*(scale||1);
-  ctx.fillStyle='rgba(8,42,68,0.35)';
-  ctx.beginPath(); ctx.ellipse(s.x+4,s.y+R*0.34,R,R*0.8,0,0,6.29); ctx.fill();
-  const g=ctx.createRadialGradient(s.x-R*0.33,s.y-R*0.42,4,s.x,s.y,R+3);
-  g.addColorStop(0,'#e8f1f6'); g.addColorStop(0.55,'#93a9b8'); g.addColorStop(1,'#43596a');
+  const R = STONE_R*(scale||1), T=TEAMS[s.team];
+  // contact shadow + warm lantern rim on the ice beneath
+  ctx.fillStyle='rgba(6,24,48,0.42)';
+  ctx.beginPath(); ctx.ellipse(s.x+5,s.y+R*0.40,R*1.02,R*0.78,0,0,6.29); ctx.fill();
+  ctx.strokeStyle='rgba(255,184,77,0.35)'; ctx.lineWidth=3;
+  ctx.beginPath(); ctx.ellipse(s.x,s.y+R*0.30,R*0.96,R*0.72,0,0.25,Math.PI-0.25); ctx.stroke();
+  // polished dark granite, lit from the lanterns above
+  const g=ctx.createRadialGradient(s.x-R*0.36,s.y-R*0.46,3,s.x,s.y,R+3);
+  g.addColorStop(0,'#d7e6ef'); g.addColorStop(0.38,'#7d99ad');
+  g.addColorStop(0.78,'#3c5568'); g.addColorStop(1,'#22384a');
   ctx.fillStyle=g; ctx.beginPath(); ctx.arc(s.x,s.y,R,0,6.29); ctx.fill();
-  // team-colour band around the granite: side reads instantly, any size
-  ctx.strokeStyle=TEAMS[s.team].main; ctx.lineWidth=7*(scale||1);
-  ctx.beginPath(); ctx.arc(s.x,s.y,R-3.5*(scale||1),0,6.29); ctx.stroke();
-  ctx.strokeStyle='#22303c'; ctx.lineWidth=2.5;
+  // granite speckle, fixed per stone so it does not swim while sliding
+  ctx.save(); ctx.beginPath(); ctx.arc(s.x,s.y,R-2,0,6.29); ctx.clip();
+  const sr=mulberry32(1000+(s.num||1)*37+s.team*911);
+  ctx.fillStyle='rgba(255,255,255,0.35)';
+  for(let i=0;i<22;i++){ const a=sr()*6.29, d=sr()*R*0.88;
+    ctx.fillRect(s.x+Math.cos(a)*d, s.y+Math.sin(a)*d, 1.8, 1.8); }
+  ctx.fillStyle='rgba(10,24,40,0.4)';
+  for(let i=0;i<16;i++){ const a=sr()*6.29, d=sr()*R*0.88;
+    ctx.fillRect(s.x+Math.cos(a)*d, s.y+Math.sin(a)*d, 2.1, 2.1); }
+  ctx.restore();
+  // team-colour striking band: side reads instantly, any size
+  ctx.strokeStyle=T.dark; ctx.lineWidth=9*(scale||1);
+  ctx.beginPath(); ctx.arc(s.x,s.y,R-4.5*(scale||1),0,6.29); ctx.stroke();
+  ctx.strokeStyle=T.main; ctx.lineWidth=6.4*(scale||1);
+  ctx.beginPath(); ctx.arc(s.x,s.y,R-4.5*(scale||1),0,6.29); ctx.stroke();
+  ctx.strokeStyle='rgba(255,240,210,0.8)'; ctx.lineWidth=1.8*(scale||1);
+  ctx.beginPath(); ctx.arc(s.x,s.y,R-8*(scale||1),Math.PI*1.05,Math.PI*1.72); ctx.stroke();
+  ctx.strokeStyle='#16242f'; ctx.lineWidth=2.5;
   ctx.beginPath(); ctx.arc(s.x,s.y,R,0,6.29); ctx.stroke();
-  // chunky gooseneck handle on two posts, rotated by spin
+  // gooseneck handle on two posts, rotated by spin, lantern sheen on top
   ctx.save(); ctx.translate(s.x,s.y); ctx.rotate(s.rot||0); ctx.scale(scale||1,scale||1);
-  ctx.fillStyle='#22303c'; rr(-15,-4,8,13,3); ctx.fill(); rr(7,-4,8,13,3); ctx.fill();
-  ctx.fillStyle=TEAMS[s.team].dark; rr(-19,-13,38,15,7.5); ctx.fill();
-  ctx.fillStyle=TEAMS[s.team].main; rr(-19,-13,38,9,4.5); ctx.fill();
-  ctx.fillStyle='rgba(255,255,255,0.75)'; rr(-14,-11,20,3.5,1.75); ctx.fill();
+  ctx.fillStyle='rgba(6,24,48,0.35)'; rr(-16,-1,38,13,6); ctx.fill();
+  ctx.fillStyle='#16242f'; rr(-15,-4,8,13,3); ctx.fill(); rr(7,-4,8,13,3); ctx.fill();
+  const hgr=ctx.createLinearGradient(0,-14,0,3);
+  hgr.addColorStop(0,T.light); hgr.addColorStop(0.45,T.main); hgr.addColorStop(1,T.dark);
+  ctx.fillStyle=hgr; rr(-19,-13,38,15,7.5); ctx.fill();
+  ctx.strokeStyle=T.dark; ctx.lineWidth=1.6; rr(-19,-13,38,15,7.5); ctx.stroke();
+  ctx.fillStyle='rgba(255,248,226,0.9)'; rr(-14,-11.5,21,3.4,1.7); ctx.fill();
   ctx.restore();
   if(highlight){ ctx.strokeStyle='#ffffff'; ctx.lineWidth=5;
     ctx.beginPath(); ctx.arc(s.x,s.y,R+8+Math.sin(G.time*6)*2.5,0,6.29); ctx.stroke();
@@ -416,9 +571,10 @@ function drawBroom(x,y,angle,scale,scrub){
   ctx.beginPath(); ctx.moveTo(-58,-64); ctx.lineTo(0,0); ctx.stroke();
   ctx.strokeStyle='#a86a2e'; ctx.lineWidth=4;
   ctx.beginPath(); ctx.moveTo(-58,-64); ctx.lineTo(0,0); ctx.stroke();
-  ctx.fillStyle='#f2b705'; rr(-34,-12,68,22,8); ctx.fill();
-  ctx.strokeStyle='#a87c00'; ctx.lineWidth=3; rr(-34,-12,68,22,8); ctx.stroke();
-  ctx.strokeStyle='#d99a16'; ctx.lineWidth=4;
+  ctx.fillStyle='#8a5a28'; rr(-34,-12,68,22,8); ctx.fill();
+  ctx.strokeStyle='#4a2c10'; ctx.lineWidth=3; rr(-34,-12,68,22,8); ctx.stroke();
+  ctx.fillStyle=NIGHT.amber; rr(-34,-12,68,7,3.5); ctx.fill();
+  ctx.strokeStyle='#e8c98a'; ctx.lineWidth=4;
   for(let i=0;i<8;i++){ ctx.beginPath(); ctx.moveTo(-28+i*8,10); ctx.lineTo(-30+i*8,22); ctx.stroke(); }
   ctx.restore();
   if(scrub){ // spray fan where bristles bite
@@ -444,9 +600,9 @@ function drawAim(){
   ctx.strokeStyle=TEAMS[team].main; ctx.lineWidth=5;
   ctx.beginPath(); ctx.arc(path.end.x,path.end.y,STONE_R+6,0,6.29); ctx.stroke();
   const lx=clamp(path.end.x-150,190,1010), ly=clamp(path.end.y-72,SIDE_TOP+30,SIDE_BOT-30);
-  ctx.fillStyle='#082a44'; rr(lx-118,ly-20,236,40,20); ctx.fill();
-  ctx.strokeStyle='#f2b705'; ctx.lineWidth=3; rr(lx-118,ly-20,236,40,20); ctx.stroke();
-  text('STOPS HERE UNSWEPT', lx, ly+1, 19, '#ffffff');
+  ctx.fillStyle='rgba(28,17,7,0.94)'; rr(lx-118,ly-20,236,40,20); ctx.fill();
+  ctx.strokeStyle=NIGHT.amber; ctx.lineWidth=3; rr(lx-118,ly-20,236,40,20); ctx.stroke();
+  text('STOPS HERE UNSWEPT', lx, ly+1, 19, '#fff6e0');
   // the skip's target on the aim line at the house: crosshair, no floating broom
   ctx.strokeStyle=TEAMS[team].main; ctx.lineWidth=6;
   ctx.beginPath(); ctx.arc(BUTTON.x,aimY,20,0,6.29); ctx.stroke();
@@ -457,87 +613,154 @@ function drawAim(){
   ctx.fillStyle=TEAMS[team].main;
   ctx.beginPath(); ctx.moveTo(HACK.x+52,CY-15); ctx.lineTo(HACK.x+92,CY); ctx.lineTo(HACK.x+52,CY+15);
   ctx.closePath(); ctx.fill();
-  ctx.fillStyle='#082a44'; rr(52,CY+96,252,42,21); ctx.fill();
-  text(spin>0?'CURL ↻ BENDS DOWN':'CURL ↺ BENDS UP', 178, CY+118, 20, '#ffd94d');
+  ctx.fillStyle='rgba(28,17,7,0.94)'; rr(52,CY+96,252,42,21); ctx.fill();
+  ctx.strokeStyle='rgba(255,184,77,0.8)'; ctx.lineWidth=2.4; rr(52,CY+96,252,42,21); ctx.stroke();
+  text(spin>0?'CURL ↻ BENDS DOWN':'CURL ↺ BENDS UP', 178, CY+118, 20, '#ffd98a');
 }
-/* One big honest sweeper: a person, not a mascot — leaning into the run,
-   both hands on the handle, broom head biting the ice ahead of the stone.
+/* One adult sweeper in festival kit: long legs mid-stride, tapered
+   shaded jacket, scarf streaming behind, beanie, both gloved hands on
+   the handle, broom head biting the ice ahead of the stone.
    (x, footY) is the ground point; headX/headY is where the broom scrubs. */
+function limb(x0,y0,x1,y1,x2,y2,w0,w1,col){
+  // two-segment tapered limb with a joint, shaded on its underside
+  ctx.lineCap='round'; ctx.strokeStyle=col;
+  ctx.lineWidth=w0; ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x1,y1); ctx.stroke();
+  ctx.lineWidth=w1; ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+}
 function drawSweeper(x, footY, team, headX, headY, phase, variant){
   const T = TEAMS[team];
   const skin = variant ? '#8a5a3b' : T.skin;
-  const bob = Math.sin(G.time*14+phase)*4;
-  const hipX=x-4, hipY=footY-96+bob*0.4, shX=x+30, shY=footY-152+bob;
-  const headCx=x+50, headCy=footY-178+bob;
-  ctx.lineCap='round';
+  const bob = Math.sin(G.time*13+phase)*3.5;
+  const hipX=x-6, hipY=footY-104+bob*0.4, shX=x+34, shY=footY-168+bob;
+  const headCx=x+56, headCy=footY-196+bob;
+  const stride = Math.sin(G.time*13+phase)*17;
+  ctx.lineCap='round'; ctx.lineJoin='round';
   // shadow + scrubbed patch under the broom head
-  ctx.fillStyle='rgba(8,42,68,0.28)';
-  ctx.beginPath(); ctx.ellipse(x+16,footY+6,74,13,0,0,6.29); ctx.fill();
-  ctx.fillStyle='rgba(255,255,255,0.85)';
-  ctx.beginPath(); ctx.ellipse(headX,headY+16,58,14,0,0,6.29); ctx.fill();
-  // legs mid-stride: front leg driving, back leg trailing
-  const stride = Math.sin(G.time*14+phase)*16;
-  ctx.strokeStyle='#1d4e6b'; ctx.lineWidth=23;
-  ctx.beginPath(); ctx.moveTo(hipX,hipY); ctx.lineTo(x+34+stride,footY-46); ctx.lineTo(x+52+stride,footY-4); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(hipX,hipY); ctx.lineTo(x-40-stride,footY-52); ctx.lineTo(x-66-stride,footY-16); ctx.stroke();
-  // shoes
-  ctx.fillStyle='#ffffff';
-  ctx.beginPath(); ctx.ellipse(x+60+stride,footY-2,17,8,0,0,6.29); ctx.fill();
-  ctx.beginPath(); ctx.ellipse(x-72-stride,footY-14,16,8,-0.4,0,6.29); ctx.fill();
-  ctx.fillStyle=T.main;
-  ctx.beginPath(); ctx.ellipse(x+66+stride,footY-4,9,6,0,0,6.29); ctx.fill();
-  // broom handle first (hands grip over it): from shoulder line to the head
-  const grip1x=lerp(shX,headX,0.22), grip1y=lerp(shY,headY,0.22);
-  const grip2x=lerp(shX,headX,0.40), grip2y=lerp(shY,headY,0.40);
-  ctx.strokeStyle='#7a4a1d'; ctx.lineWidth=10;
-  ctx.beginPath(); ctx.moveTo(shX+6,shY+16); ctx.lineTo(headX,headY); ctx.stroke();
-  ctx.strokeStyle='#c98a4a'; ctx.lineWidth=4;
-  ctx.beginPath(); ctx.moveTo(shX+6,shY+16); ctx.lineTo(headX,headY); ctx.stroke();
-  // torso: team jacket leaning into the sweep, white chest stripe
-  ctx.strokeStyle=T.main; ctx.lineWidth=54;
-  ctx.beginPath(); ctx.moveTo(hipX,hipY); ctx.lineTo(shX,shY); ctx.stroke();
-  ctx.strokeStyle='rgba(255,255,255,0.9)'; ctx.lineWidth=12;
-  ctx.beginPath(); ctx.moveTo(lerp(hipX,shX,0.45),lerp(hipY,shY,0.45));
-  ctx.lineTo(lerp(hipX,shX,0.72),lerp(hipY,shY,0.72)); ctx.stroke();
-  ctx.strokeStyle=T.dark; ctx.lineWidth=15;
-  ctx.beginPath(); ctx.moveTo(hipX,hipY+8); ctx.lineTo(lerp(hipX,shX,0.3),lerp(hipY,shY,0.3)+8); ctx.stroke();
-  // arms reaching down the handle, hands gripping it
-  ctx.strokeStyle=T.main; ctx.lineWidth=13;
-  ctx.beginPath(); ctx.moveTo(shX,shY+6); ctx.lineTo(grip1x,grip1y); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(shX-6,shY+16); ctx.lineTo(grip2x,grip2y); ctx.stroke();
-  ctx.fillStyle=skin;
-  ctx.beginPath(); ctx.arc(grip1x,grip1y,10,0,6.29); ctx.fill();
-  ctx.beginPath(); ctx.arc(grip2x,grip2y,10,0,6.29); ctx.fill();
-  // head: skin, team cap with brim toward the house, eye on the stone
-  ctx.fillStyle=skin; ctx.beginPath(); ctx.arc(headCx,headCy,24,0,6.29); ctx.fill();
-  if(variant){ ctx.fillStyle='#2b2118'; // hair bun: the pair are two people
-    ctx.beginPath(); ctx.arc(headCx-20,headCy-12,11,0,6.29); ctx.fill(); }
-  ctx.fillStyle=variant?T.main:T.dark;
-  ctx.beginPath(); ctx.arc(headCx,headCy-4,23,Math.PI*0.95,Math.PI*2.05); ctx.fill();
-  rr(headCx+8,headCy-14,30,9,4.5); ctx.fill();
-  ctx.fillStyle='#22303c'; ctx.beginPath(); ctx.arc(headCx+12,headCy+3,3.4,0,6.29); ctx.fill();
-  ctx.strokeStyle='#22303c'; ctx.lineWidth=3.4;
-  ctx.beginPath(); ctx.arc(headCx+13,headCy+12,6,0.15,Math.PI*0.75); ctx.stroke();
-  // broom head: wide block, bristles scrubbing, spray fan toward the house
-  const sway = Math.sin(G.time*18+phase)*7;
+  ctx.fillStyle='rgba(6,24,48,0.34)';
+  ctx.beginPath(); ctx.ellipse(x+14,footY+7,80,13,0,0,6.29); ctx.fill();
+  ctx.fillStyle='rgba(255,250,236,0.9)';
+  ctx.beginPath(); ctx.ellipse(headX,headY+17,60,14,0,0,6.29); ctx.fill();
+  glowPool(headX,headY+10,74,0.16);
+  // far leg first (darker), then near leg: adult proportions, real stride
+  limb(hipX-4,hipY, x-44-stride,footY-58, x-74-stride,footY-18, 19,13, '#16283e');
+  limb(hipX+4,hipY, x+38+stride,footY-52, x+58+stride,footY-6, 20,14, '#1f3a56');
+  // winter boots with pale soles, toes pointed down the sheet
+  for(const [bx,by,ang] of [[x+58+stride,footY-6,0.06],[x-74-stride,footY-18,-0.42]]){
+    ctx.save(); ctx.translate(bx,by); ctx.rotate(ang);
+    ctx.fillStyle='#2b1c11'; rr(-9,-13,30,15,6); ctx.fill();
+    ctx.fillStyle='#e8eef2'; rr(-9,0,31,5,2.5); ctx.fill();
+    ctx.fillStyle=T.main; rr(12,-13,9,13,4); ctx.fill();
+    ctx.restore(); }
+  // scarf streaming behind the run, before the torso covers its root:
+  // narrow, drooping, striped — cloth, not a plank
+  const wave=Math.sin(G.time*9+phase)*6;
+  ctx.fillStyle=variant?'#e8d9b8':'#d98a2b';
+  ctx.beginPath();
+  ctx.moveTo(shX-6,shY+4);
+  ctx.quadraticCurveTo(shX-44,shY+2+wave, shX-82,shY+22+wave*1.6);
+  ctx.quadraticCurveTo(shX-88,shY+30+wave*1.6, shX-80,shY+36+wave*1.6);
+  ctx.quadraticCurveTo(shX-42,shY+22+wave, shX-8,shY+22);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle=variant?'rgba(146,64,10,0.65)':'rgba(255,240,210,0.8)';
+  ctx.lineWidth=4;
+  for(const t of [0.32,0.55,0.78]){
+    const sx=lerp(shX-8,shX-82,t), sy=lerp(shY+6,shY+26+wave*1.6,t);
+    ctx.beginPath(); ctx.moveTo(sx,sy-3); ctx.lineTo(sx-3,sy+11); ctx.stroke(); }
+  ctx.strokeStyle=variant?'#e8d9b8':'#d98a2b'; ctx.lineWidth=3;
+  for(let i=0;i<4;i++){ ctx.beginPath();
+    ctx.moveTo(shX-84+i*3,shY+32+wave*1.6);
+    ctx.lineTo(shX-88+i*3,shY+42+wave*1.6); ctx.stroke(); }
+  // broom handle (hands grip over it): ash wood with a darker grain line
+  const grip1x=lerp(shX,headX,0.20), grip1y=lerp(shY,headY,0.20);
+  const grip2x=lerp(shX,headX,0.38), grip2y=lerp(shY,headY,0.38);
+  ctx.strokeStyle='#5d3a1a'; ctx.lineWidth=9;
+  ctx.beginPath(); ctx.moveTo(shX+2,shY+22); ctx.lineTo(headX,headY); ctx.stroke();
+  ctx.strokeStyle='#c98a4a'; ctx.lineWidth=3.6;
+  ctx.beginPath(); ctx.moveTo(shX+2,shY+20); ctx.lineTo(headX,headY-2); ctx.stroke();
+  // torso: tapered festival jacket, shaded flank, fur-trim hem, chest band
+  const jg=ctx.createLinearGradient(hipX-24,0,shX+26,0);
+  jg.addColorStop(0,T.kitDark); jg.addColorStop(0.45,T.kit);
+  jg.addColorStop(0.8,T.main); jg.addColorStop(1,T.kitDark);
+  ctx.fillStyle=jg; ctx.beginPath();
+  ctx.moveTo(hipX-21,hipY+12);            // hem back
+  ctx.quadraticCurveTo(hipX-26,hipY-34, shX-19,shY-6);   // back
+  ctx.quadraticCurveTo(shX+2,shY-20, shX+21,shY-2);      // shoulder
+  ctx.quadraticCurveTo(shX+17,shY+38, hipX+20,hipY+10);  // chest to hem
+  ctx.quadraticCurveTo(hipX,hipY+20, hipX-21,hipY+12);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle='rgba(255,244,214,0.92)'; ctx.lineWidth=7;
+  ctx.beginPath();
+  ctx.moveTo(lerp(hipX,shX,0.52)-19,lerp(hipY,shY,0.52));
+  ctx.lineTo(lerp(hipX,shX,0.52)+19,lerp(hipY,shY,0.52)-4); ctx.stroke();
+  ctx.strokeStyle='#f2e3c8'; ctx.lineWidth=8;
+  ctx.beginPath(); ctx.moveTo(hipX-20,hipY+11);
+  ctx.quadraticCurveTo(hipX,hipY+19,hipX+20,hipY+9); ctx.stroke();
+  // arms: far arm darker, near arm lit, elbows bent, gloves on the handle
+  limb(shX-4,shY+10, lerp(shX,grip2x,0.55),lerp(shY,grip2y,0.55)+16, grip2x,grip2y, 14,11, T.kitDark);
+  limb(shX+8,shY+6, lerp(shX,grip1x,0.5)+6,lerp(shY,grip1y,0.5)+20, grip1x,grip1y, 15,11.5, T.kit);
+  ctx.fillStyle='#3a2a1a';
+  ctx.beginPath(); ctx.arc(grip1x,grip1y,9.5,0,6.29); ctx.fill();
+  ctx.beginPath(); ctx.arc(grip2x,grip2y,9.5,0,6.29); ctx.fill();
+  ctx.fillStyle='rgba(255,220,170,0.75)';
+  ctx.beginPath(); ctx.arc(grip1x-3,grip1y-3,3.4,0,6.29); ctx.fill();
+  // neck + head in profile: jaw, nose toward the house, eye on the stone
+  ctx.strokeStyle=skin; ctx.lineWidth=13;
+  ctx.beginPath(); ctx.moveTo(shX+12,shY-6); ctx.lineTo(headCx-6,headCy+14); ctx.stroke();
+  const hg2=ctx.createRadialGradient(headCx-6,headCy-8,3,headCx,headCy,22);
+  hg2.addColorStop(0,'#f6d7b4'); hg2.addColorStop(1,skin);
+  ctx.fillStyle=hg2; ctx.beginPath();
+  ctx.ellipse(headCx,headCy,17,20,0.12,0,6.29); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(headCx+13,headCy-2); ctx.lineTo(headCx+21,headCy+4);
+  ctx.lineTo(headCx+12,headCy+7); ctx.closePath(); ctx.fill();   // nose
+  ctx.fillStyle='rgba(196,90,70,0.5)';                          // cold cheek
+  ctx.beginPath(); ctx.ellipse(headCx+7,headCy+8,6,4.4,0,0,6.29); ctx.fill();
+  ctx.fillStyle='#1c2836'; ctx.beginPath(); ctx.arc(headCx+9,headCy-1,2.9,0,6.29); ctx.fill();
+  ctx.strokeStyle='#1c2836'; ctx.lineWidth=2.8;
+  ctx.beginPath(); ctx.moveTo(headCx+4,headCy-7); ctx.lineTo(headCx+13,headCy-6); ctx.stroke();
+  ctx.strokeStyle='rgba(90,40,30,0.8)'; ctx.lineWidth=2.6;
+  ctx.beginPath(); ctx.arc(headCx+10,headCy+11,4.6,0.2,Math.PI*0.8); ctx.stroke();
+  if(variant){ ctx.fillStyle='#241a12'; // hair bun under the beanie brim
+    ctx.beginPath(); ctx.arc(headCx-15,headCy+2,9,0,6.29); ctx.fill(); }
+  // knitted beanie with ribbed brim and pom, team colours
+  ctx.fillStyle=variant?T.main:T.kitDark; ctx.beginPath();
+  ctx.ellipse(headCx-1,headCy-9,18.5,15,0.1,Math.PI*0.92,Math.PI*2.08); ctx.fill();
+  ctx.fillStyle=variant?T.kitDark:T.main;
+  rr(headCx-19,headCy-13,38,10,5); ctx.fill();
+  ctx.strokeStyle='rgba(255,244,214,0.55)'; ctx.lineWidth=2;
+  for(let i=0;i<6;i++){ ctx.beginPath();
+    ctx.moveTo(headCx-14+i*6,headCy-12); ctx.lineTo(headCx-14+i*6,headCy-4); ctx.stroke(); }
+  ctx.fillStyle='#f2e3c8'; ctx.beginPath(); ctx.arc(headCx-3,headCy-25,7,0,6.29); ctx.fill();
+  // broom head: wooden block, dense bristles scrubbing, spray fan forward
+  const sway = Math.sin(G.time*17+phase)*7;
   ctx.save(); ctx.translate(headX+sway*0.4,headY); ctx.rotate(0.10);
-  ctx.fillStyle='#f2b705'; rr(-48,-15,96,27,9); ctx.fill();
-  ctx.strokeStyle='#a87c00'; ctx.lineWidth=3.5; rr(-48,-15,96,27,9); ctx.stroke();
-  ctx.strokeStyle='#d99a16'; ctx.lineWidth=5;
-  for(let i=0;i<10;i++){ ctx.beginPath(); ctx.moveTo(-40+i*9,12); ctx.lineTo(-43+i*9,27); ctx.stroke(); }
+  const bg2=ctx.createLinearGradient(0,-16,0,14);
+  bg2.addColorStop(0,'#a86a2e'); bg2.addColorStop(1,'#6e451c');
+  ctx.fillStyle=bg2; rr(-50,-16,100,26,8); ctx.fill();
+  ctx.strokeStyle='#4a2c10'; ctx.lineWidth=3; rr(-50,-16,100,26,8); ctx.stroke();
+  ctx.fillStyle=T.main; rr(-50,-16,100,8,4); ctx.fill();
+  ctx.strokeStyle='#e8c98a'; ctx.lineWidth=4.4;
+  for(let i=0;i<11;i++){ ctx.beginPath(); ctx.moveTo(-42+i*8.4,10); ctx.lineTo(-46+i*8.4,27); ctx.stroke(); }
   ctx.restore();
   const r=mulberry32(11+((phase*10)|0));
-  ctx.strokeStyle='rgba(255,255,255,0.95)';
-  for(let i=0;i<10;i++){ const yy=headY-24+i*6, len=44+r()*66;
-    ctx.lineWidth=4; ctx.beginPath();
-    ctx.moveTo(headX+40,yy); ctx.lineTo(headX+40+len,yy-12-r()*18); ctx.stroke(); }
+  ctx.strokeStyle='rgba(255,252,244,0.96)';
+  for(let i=0;i<11;i++){ const yy=headY-26+i*6, len=46+r()*70;
+    ctx.lineWidth=3.8; ctx.beginPath();
+    ctx.moveTo(headX+42,yy); ctx.lineTo(headX+42+len,yy-12-r()*18); ctx.stroke(); }
+  ctx.fillStyle='rgba(255,252,244,0.9)';
+  for(let i=0;i<14;i++){ ctx.beginPath();
+    ctx.arc(headX+46+r()*86, headY-30+r()*44, 1.6+r()*2.6, 0, 6.29); ctx.fill(); }
 }
 function drawSweepers(){
   const st=G.moving; if(!st || stoneSpeed(st)<8) return;
   const sweeping = G.sweeping && G.broomEnergy>0;
-  if(!sweeping || st.x<300){ // brooms carried, not scrubbing: small, honest
-    drawBroom(st.x+58, st.y-40, 0.35, 1.15, false);
-    drawBroom(st.x+58, st.y+46, -0.35, 1.15, false);
+  if(!sweeping || st.x<300){
+    // brooms carried alongside while the stone is still down-sheet;
+    // once it reaches the house the sweepers hold their ground off-frame
+    // rather than looming over the counting stone
+    if(st.x<640){
+      drawBroom(st.x+52, st.y-44, 0.35, 0.95, false);
+      drawBroom(st.x+52, st.y+50, -0.35, 0.95, false);
+    }
     return;
   }
   // the pair run with the stone, BOTH broom heads scrubbing the ice
@@ -550,54 +773,72 @@ function drawSweepers(){
   // consequence, readable in three seconds: who counts, what the sweep steals
   const counting = countingTeam();
   const bx=198, by=150;
-  ctx.fillStyle='#082a44'; rr(bx-172,by-48,344,96,18); ctx.fill();
-  ctx.strokeStyle='#f2b705'; ctx.lineWidth=4; rr(bx-172,by-48,344,96,18); ctx.stroke();
-  text('SWEEP!', bx, by-18, 44, '#ffd94d');
+  glowPool(bx,by,210,0.20);
+  const wg4=ctx.createLinearGradient(0,by-48,0,by+48);
+  wg4.addColorStop(0,'#3c2614'); wg4.addColorStop(1,'#241407');
+  ctx.fillStyle=wg4; rr(bx-172,by-48,344,96,14); ctx.fill();
+  ctx.strokeStyle=NIGHT.amber; ctx.lineWidth=4; rr(bx-172,by-48,344,96,14); ctx.stroke();
+  ctx.strokeStyle='rgba(255,217,138,0.5)'; ctx.lineWidth=1.8;
+  rr(bx-163,by-39,326,78,10); ctx.stroke();
+  paperLantern(bx-148,by,13,0); paperLantern(bx+148,by,13,1);
+  text('SWEEP!', bx, by-18, 44, '#ffd98a');
   text(counting>=0 && counting!==st.team
         ? TEAMS[counting].name+' COUNTS — STEAL IT!'
         : 'CARRY IT ONTO THE BUTTON',
-       bx, by+24, 20, '#ffffff');
+       bx, by+24, 20, '#fff6e0');
 }
 /* Ground-level stone: granite body, team band, gooseneck handle.
    (cx, baseY) is where it sits on the ice; rx sets its scale, so a stone
    lower in frame (nearer the camera) is honestly larger than one farther. */
 function drawStone3D(cx, baseY, rx, team, tilt){
   const ry=rx*0.30, bodyH=rx*0.52, topY=baseY-bodyH, T=TEAMS[team];
-  ctx.fillStyle='rgba(8,42,68,0.35)';
-  ctx.beginPath(); ctx.ellipse(cx+rx*0.08,baseY+ry*0.35,rx*1.06,ry*0.85,0,0,6.29); ctx.fill();
+  ctx.fillStyle='rgba(6,24,48,0.42)';
+  ctx.beginPath(); ctx.ellipse(cx+rx*0.08,baseY+ry*0.35,rx*1.08,ry*0.88,0,0,6.29); ctx.fill();
+  // lantern reflection under the stone
+  ctx.fillStyle='rgba(255,184,77,0.20)';
+  ctx.beginPath(); ctx.ellipse(cx,baseY+ry*0.55,rx*0.8,ry*0.5,0,0,6.29); ctx.fill();
   const side=()=>{ ctx.beginPath();
     ctx.ellipse(cx,topY,rx,ry,0,Math.PI,0);
     ctx.lineTo(cx+rx,baseY);
     ctx.ellipse(cx,baseY,rx,ry,0,0,Math.PI);
     ctx.closePath(); };
   const g=ctx.createLinearGradient(cx-rx,0,cx+rx,0);
-  g.addColorStop(0,'#5b7284'); g.addColorStop(0.35,'#c7d6df'); g.addColorStop(1,'#43596a');
+  g.addColorStop(0,'#33495c'); g.addColorStop(0.32,'#9db8c9');
+  g.addColorStop(0.55,'#5d7a8f'); g.addColorStop(1,'#26394c');
   side(); ctx.fillStyle=g; ctx.fill();
   ctx.save(); side(); ctx.clip();
   // saturated team colour owns most of the side wall, so CRIMSON vs GOLD
   // reads at thumbnail size instead of two grey metal discs
   const bg=ctx.createLinearGradient(cx-rx,0,cx+rx,0);
-  bg.addColorStop(0,T.dark); bg.addColorStop(0.38,T.main);
-  bg.addColorStop(0.62,T.light); bg.addColorStop(1,T.dark);
-  ctx.fillStyle=bg; ctx.fillRect(cx-rx, topY+bodyH*0.34, rx*2, bodyH*0.66);
-  ctx.fillStyle='rgba(255,255,255,0.45)'; ctx.fillRect(cx-rx, topY+bodyH*0.34, rx*2, bodyH*0.10);
+  bg.addColorStop(0,T.dark); bg.addColorStop(0.36,T.main);
+  bg.addColorStop(0.60,T.light); bg.addColorStop(1,T.dark);
+  ctx.fillStyle=bg; ctx.fillRect(cx-rx, topY+bodyH*0.32, rx*2, bodyH*0.68);
+  ctx.fillStyle='rgba(255,246,224,0.55)'; ctx.fillRect(cx-rx, topY+bodyH*0.32, rx*2, bodyH*0.09);
+  ctx.fillStyle='rgba(6,18,36,0.35)'; ctx.fillRect(cx-rx, baseY-bodyH*0.14, rx*2, bodyH*0.14);
+  // granite speckle in the exposed stone above the band
+  const sr3=mulberry32(((cx*7+baseY)|0));
+  ctx.fillStyle='rgba(255,255,255,0.4)';
+  for(let i=0;i<26;i++) ctx.fillRect(cx-rx+sr3()*rx*2, topY+sr3()*bodyH*0.3, 2.2, 2.2);
   ctx.restore();
-  side(); ctx.strokeStyle='#22303c'; ctx.lineWidth=Math.max(2,rx*0.03); ctx.stroke();
+  side(); ctx.strokeStyle='#16242f'; ctx.lineWidth=Math.max(2,rx*0.03); ctx.stroke();
   const tg=ctx.createRadialGradient(cx-rx*0.3,topY-ry*0.4,4,cx,topY,rx);
-  tg.addColorStop(0,'#eef5f9'); tg.addColorStop(0.6,'#a9bfcd'); tg.addColorStop(1,'#5b7284');
+  tg.addColorStop(0,'#eef5f9'); tg.addColorStop(0.55,'#8fa9bc'); tg.addColorStop(1,'#3c5568');
   ctx.fillStyle=tg; ctx.beginPath(); ctx.ellipse(cx,topY,rx,ry,0,0,6.29); ctx.fill();
   ctx.strokeStyle=T.main; ctx.lineWidth=rx*0.07;
   ctx.beginPath(); ctx.ellipse(cx,topY,rx*0.80,ry*0.80,0,0,6.29); ctx.stroke();
-  ctx.strokeStyle='#22303c'; ctx.lineWidth=Math.max(2,rx*0.03);
+  ctx.strokeStyle='#16242f'; ctx.lineWidth=Math.max(2,rx*0.03);
   ctx.beginPath(); ctx.ellipse(cx,topY,rx,ry,0,0,6.29); ctx.stroke();
   // gooseneck handle, tilted by the impact for the struck stone
   ctx.save(); ctx.translate(cx,topY-ry*0.15); ctx.rotate(tilt||0);
-  ctx.fillStyle='#22303c';
+  ctx.fillStyle='#16242f';
   rr(-rx*0.30,-rx*0.10,rx*0.14,rx*0.20,rx*0.05); ctx.fill();
   rr(rx*0.16,-rx*0.10,rx*0.14,rx*0.20,rx*0.05); ctx.fill();
-  ctx.fillStyle=T.dark; rr(-rx*0.38,-rx*0.26,rx*0.76,rx*0.20,rx*0.10); ctx.fill();
-  ctx.fillStyle=T.main; rr(-rx*0.38,-rx*0.26,rx*0.76,rx*0.12,rx*0.06); ctx.fill();
-  ctx.fillStyle='rgba(255,255,255,0.75)'; rr(-rx*0.28,-rx*0.23,rx*0.36,rx*0.05,rx*0.025); ctx.fill();
+  const hgr2=ctx.createLinearGradient(0,-rx*0.26,0,-rx*0.06);
+  hgr2.addColorStop(0,T.light); hgr2.addColorStop(0.5,T.main); hgr2.addColorStop(1,T.dark);
+  ctx.fillStyle=hgr2; rr(-rx*0.38,-rx*0.26,rx*0.76,rx*0.20,rx*0.10); ctx.fill();
+  ctx.strokeStyle=T.dark; ctx.lineWidth=Math.max(1.6,rx*0.02);
+  rr(-rx*0.38,-rx*0.26,rx*0.76,rx*0.20,rx*0.10); ctx.stroke();
+  ctx.fillStyle='rgba(255,248,226,0.9)'; rr(-rx*0.28,-rx*0.235,rx*0.38,rx*0.05,rx*0.025); ctx.fill();
   ctx.restore();
 }
 function sweeperAt(x,footY,team,headX,headY,phase,variant,sc){
@@ -605,65 +846,147 @@ function sweeperAt(x,footY,team,headX,headY,phase,variant,sc){
   drawSweeper(x,footY,team, x+(headX-x)/sc, footY+(headY-footY)/sc, phase, variant);
   ctx.restore();
 }
-/* The steal, happening: ground-level cover moment for shot 1. Crimson's
-   swept draw arrives and strikes GOLD off the button while both sweepers
-   are still scrubbing in front of it. No diagram labels, one clean moment,
-   every stone scaled by its distance from the camera. Gameplay itself
-   stays top-down; this is the staged cover camera. */
+/* The steal, happening: ground-level cover moment for shot 1, on the
+   same frozen lake as gameplay — indigo sky, snow-capped ridge, pine
+   shore, the clubhouse cabin with lit windows, string lights and paper
+   lanterns reflected in the ice. Crimson's swept stone strikes GOLD off
+   the button while both sweepers scrub in front of it. One clean moment,
+   every stone scaled by distance. Gameplay stays top-down. */
+function drawCabin(x,y,s){
+  // log clubhouse: snow roof, amber windows, chimney smoke, lantern door
+  ctx.save(); ctx.translate(x,y); ctx.scale(s,s);
+  ctx.strokeStyle='rgba(220,235,245,0.5)'; ctx.lineWidth=5; ctx.lineCap='round';
+  ctx.beginPath(); ctx.moveTo(96,-118);
+  ctx.quadraticCurveTo(112,-146,100,-168); ctx.quadraticCurveTo(90,-186,104,-202);
+  ctx.stroke();
+  ctx.fillStyle=NIGHT.woodDark; ctx.fillRect(86,-126,20,34);
+  const wg=ctx.createLinearGradient(0,-84,0,0);
+  wg.addColorStop(0,'#5d3a22'); wg.addColorStop(1,'#38220f');
+  ctx.fillStyle=wg; ctx.fillRect(-104,-84,208,84);
+  ctx.strokeStyle='rgba(20,10,4,0.55)'; ctx.lineWidth=3;
+  for(let i=1;i<6;i++){ ctx.beginPath(); ctx.moveTo(-104,-84+i*14);
+    ctx.lineTo(104,-84+i*14); ctx.stroke(); }
+  ctx.fillStyle='#2e1c11'; ctx.beginPath();
+  ctx.moveTo(-126,-80); ctx.lineTo(0,-140); ctx.lineTo(126,-80);
+  ctx.lineTo(104,-80); ctx.lineTo(0,-124); ctx.lineTo(-104,-80);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle=NIGHT.snow; ctx.beginPath();
+  ctx.moveTo(-126,-80); ctx.lineTo(0,-140); ctx.lineTo(126,-80);
+  ctx.lineTo(112,-80); ctx.lineTo(0,-130); ctx.lineTo(-112,-80);
+  ctx.closePath(); ctx.fill();
+  for(const wx of [-72,-24,44]){
+    glowPool(wx+17,-44,44,0.30);
+    ctx.fillStyle='#ffca7a'; rr(wx,-62,34,38,4); ctx.fill();
+    ctx.strokeStyle='#2e1c11'; ctx.lineWidth=4; rr(wx,-62,34,38,4); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(wx+17,-62); ctx.lineTo(wx+17,-24);
+    ctx.moveTo(wx,-43); ctx.lineTo(wx+34,-43); ctx.stroke(); }
+  ctx.fillStyle='#241407'; rr(84,-58,34,58,4); ctx.fill();
+  paperLantern(101,-70,11,-1);
+  ctx.restore();
+}
 function drawCoverSteal(){
-  // arena: dark surround, boards, ice plane running to the horizon
-  ctx.fillStyle='#082a44'; ctx.fillRect(0,84,W,564);
+  // night sky over the lake
   const ag=ctx.createLinearGradient(0,84,0,648);
-  ag.addColorStop(0,'#0b3a5c'); ag.addColorStop(0.3,'#0d4a73'); ag.addColorStop(1,'#082a44');
+  ag.addColorStop(0,'#0a1c3c'); ag.addColorStop(0.34,'#123058');
+  ag.addColorStop(0.52,'#1a4066'); ag.addColorStop(1,'#0a1a33');
   ctx.fillStyle=ag; ctx.fillRect(0,84,W,564);
-  ctx.fillStyle='rgba(255,255,255,0.05)';
-  for(let i=0;i<8;i++) if(i%2) ctx.fillRect(i*160,84,160,138);
-  // crowd + bunting fill the arena band: no empty ribbon, no watermark
+  starField(88,210,130,77,1);
+  // low winter moon, haloed
+  glowPool(1136,132,86,0.30);
+  ctx.fillStyle='#f4ecd8'; ctx.beginPath(); ctx.arc(1136,132,27,0,6.29); ctx.fill();
+  ctx.fillStyle='rgba(190,180,150,0.55)';
+  for(const [mx,my,mr] of [[1126,124,6],[1146,140,4.4],[1138,118,3.4]]){
+    ctx.beginPath(); ctx.arc(mx,my,mr,0,6.29); ctx.fill(); }
+  // snow-capped ridge, then the pine shore in front of it
+  mountainRidge(252,120,23,'#1d3d63','rgba(226,240,250,0.92)');
+  mountainRidge(262,82,41,'#14304e','rgba(205,228,244,0.75)');
+  const pr=mulberry32(19);
+  for(let i=0;i<30;i++){ const x=-8+i*44+pr()*20;
+    if(x>392&&x<660) continue;              // keep the cabin clearing open
+    pineTree(x,266,58+pr()*46,NIGHT.pine2); }
+  drawCabin(526,262,0.92);
+  // villagers along the far bank, small against the night, lanterns in hand
   const cr=mulberry32(7), skin=['#d9b08c','#b98a5e','#7d5a40','#caa27e'],
-        kit=['#a63a44','#c9a227','#3d6e96','#b9c9d4','#4a7d5e'];
-  ctx.globalAlpha=0.75;
-  for(let row=0;row<2;row++) for(let i=0;i<30;i++){
-    const px=404+i*29+(row%2)*14, py=146+row*38+cr()*5;
-    if(px>1246) continue;
+        kit=['#7d2a34','#8a6a1c','#2c5478','#5d7484','#33543f'];
+  for(let i=0;i<34;i++){ const px=24+i*37+cr()*10, py=238+cr()*7;
+    if(px>404&&px<652) continue;
     ctx.fillStyle=kit[(cr()*kit.length)|0];
-    ctx.beginPath(); ctx.arc(px,py+13,10,Math.PI,0); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(px-9,py+22); ctx.lineTo(px-5,py+2);
+    ctx.lineTo(px+5,py+2); ctx.lineTo(px+9,py+22); ctx.closePath(); ctx.fill();
     ctx.fillStyle=skin[(cr()*skin.length)|0];
-    ctx.beginPath(); ctx.arc(px,py,8,0,6.29); ctx.fill(); }
-  ctx.globalAlpha=1;
-  for(let i=0;i<24;i++){ const px=384+i*37, sag=Math.sin(i/23*Math.PI)*14;
-    ctx.fillStyle=kit[i%kit.length]; ctx.beginPath();
-    ctx.moveTo(px,92+sag); ctx.lineTo(px+30,92+Math.sin((i+1)/23*Math.PI)*14);
-    ctx.lineTo(px+15,120+sag); ctx.closePath(); ctx.fill(); }
-  ctx.fillStyle='#f2b705'; ctx.fillRect(0,222,W,7);
-  ctx.fillStyle='#e8f4fc'; ctx.beginPath();
-  ctx.moveTo(120,229); ctx.lineTo(1160,229); ctx.lineTo(1280,648); ctx.lineTo(0,648);
+    ctx.beginPath(); ctx.arc(px,py-4,6.4,0,6.29); ctx.fill();
+    ctx.fillStyle=kit[(cr()*kit.length)|0];
+    ctx.beginPath(); ctx.arc(px,py-7,6.6,Math.PI,0); ctx.fill();
+    if(i%4===1) paperLantern(px+13,py+8,6.5,-1); }
+  // string lights strung shore to shore above the sheet
+  stringLights(6,430,104,34,15,5); stringLights(430,852,96,36,15,9);
+  stringLights(852,1274,104,32,15,13);
+  // the ice plane: teal lake ice running to the far shore, snow at edges
+  const ig=ctx.createLinearGradient(0,252,0,648);
+  ig.addColorStop(0,'#7fb6d4'); ig.addColorStop(0.4,'#a8d2e8');
+  ig.addColorStop(1,'#d9eef8');
+  ctx.fillStyle=ig; ctx.beginPath();
+  ctx.moveTo(0,648); ctx.lineTo(0,286);
+  ctx.quadraticCurveTo(640,244,1280,286); ctx.lineTo(1280,648);
   ctx.closePath(); ctx.fill();
   ctx.save(); ctx.beginPath();
-  ctx.moveTo(120,229); ctx.lineTo(1160,229); ctx.lineTo(1280,648); ctx.lineTo(0,648);
+  ctx.moveTo(0,648); ctx.lineTo(0,286);
+  ctx.quadraticCurveTo(640,244,1280,286); ctx.lineTo(1280,648);
   ctx.closePath(); ctx.clip();
-  // mown lanes converging on the house
+  // frozen lanes converging on the house + frost cracks
   for(let i=0;i<9;i++){ if(i%2) continue;
-    ctx.fillStyle='rgba(46,134,193,0.10)'; ctx.beginPath();
+    ctx.fillStyle='rgba(23,92,128,0.10)'; ctx.beginPath();
     const tx=120+i*130;
-    ctx.moveTo(tx,229); ctx.lineTo(tx+130,229);
+    ctx.moveTo(tx,252); ctx.lineTo(tx+130,252);
     ctx.lineTo((tx+130-640)*1.55+640,648); ctx.lineTo((tx-640)*1.55+640,648);
     ctx.closePath(); ctx.fill(); }
-  // house rings on the ground plane, button under the gold stone
+  const fr=mulberry32(53);
+  ctx.strokeStyle='rgba(255,255,255,0.45)'; ctx.lineWidth=1.7;
+  for(let i=0;i<20;i++){ let x=fr()*W, y=300+fr()*330;
+    ctx.beginPath(); ctx.moveTo(x,y);
+    for(let k=0;k<4;k++){ x+=(fr()-0.3)*90; y+=(fr()-0.5)*36; ctx.lineTo(x,y); }
+    ctx.stroke(); }
+  // lantern + moon reflections smeared toward the camera
+  for(const [lx,top,len,wid] of [[150,300,300,30],[470,290,330,36],
+                                  [820,296,320,34],[1136,292,340,26]]){
+    const rg=ctx.createLinearGradient(0,top,0,top+len);
+    rg.addColorStop(0,'rgba(255,184,77,0.34)'); rg.addColorStop(1,'rgba(255,184,77,0)');
+    ctx.fillStyle=rg; ctx.beginPath();
+    ctx.moveTo(lx-wid*0.3,top); ctx.lineTo(lx+wid*0.3,top);
+    ctx.lineTo(lx+wid,top+len); ctx.lineTo(lx-wid,top+len);
+    ctx.closePath(); ctx.fill(); }
+  // house rings painted on the lake, button under the gold stone
   const hx=880, hy=452;
-  const rings=[[340,'#1668b4'],[242,'#ffffff'],[152,'#d92b3a'],[74,'#ffffff']];
+  const rings=[[340,'#14497e'],[242,'#f4f8fb'],[152,'#c12736'],[74,'#f7ead2']];
   for(const [rad,col] of rings){ ctx.fillStyle=col;
     ctx.beginPath(); ctx.ellipse(hx,hy,rad,rad*0.30,0,0,6.29); ctx.fill(); }
-  ctx.strokeStyle='rgba(8,42,68,0.35)'; ctx.lineWidth=3;
+  ctx.save(); ctx.beginPath(); ctx.ellipse(hx,hy,340,102,0,0,6.29); ctx.clip();
+  glowPool(hx-80,hy-40,330,0.18);
+  const hg3=ctx.createLinearGradient(0,hy-102,0,hy+102);
+  hg3.addColorStop(0,'rgba(255,255,255,0.14)'); hg3.addColorStop(1,'rgba(6,24,48,0.22)');
+  ctx.fillStyle=hg3; ctx.fillRect(hx-340,hy-102,680,204);
+  ctx.restore();
+  ctx.strokeStyle='rgba(255,255,255,0.85)'; ctx.lineWidth=3;
   for(const [rad] of rings){ ctx.beginPath(); ctx.ellipse(hx,hy,rad,rad*0.30,0,0,6.29); ctx.stroke(); }
-  ctx.fillStyle='#082a44'; ctx.beginPath(); ctx.ellipse(hx,hy,13,5,0,0,6.29); ctx.fill();
-  // glossy wake behind the arriving crimson stone
-  ctx.fillStyle='rgba(46,134,193,0.30)'; ctx.beginPath();
+  ctx.fillStyle=NIGHT.amber; ctx.beginPath(); ctx.ellipse(hx,hy,15,6,0,0,6.29); ctx.fill();
+  // glossy swept wake behind the arriving crimson stone
+  ctx.fillStyle='rgba(23,92,128,0.34)'; ctx.beginPath();
   ctx.moveTo(0,560); ctx.lineTo(520,486); ctx.lineTo(560,540); ctx.lineTo(0,648);
   ctx.closePath(); ctx.fill();
-  ctx.fillStyle='rgba(255,255,255,0.75)'; ctx.beginPath();
+  ctx.fillStyle='rgba(255,250,236,0.8)'; ctx.beginPath();
   ctx.moveTo(0,586); ctx.lineTo(520,508); ctx.lineTo(548,532); ctx.lineTo(0,632);
   ctx.closePath(); ctx.fill();
+  // falling snow over the whole scene
+  const sr2=mulberry32(97);
+  ctx.fillStyle='rgba(255,255,255,0.75)';
+  for(let i=0;i<90;i++){ ctx.beginPath();
+    ctx.arc(sr2()*W, 260+sr2()*380, 1.2+sr2()*2.2, 0, 6.29); ctx.fill(); }
   ctx.restore();
+  // lantern posts flanking the sheet, near corners largest
+  for(const [lx,ly,lr] of [[64,330,17],[1216,330,17],[40,560,24],[1244,560,24]]){
+    ctx.strokeStyle=NIGHT.woodDark; ctx.lineWidth=7; ctx.lineCap='round';
+    ctx.beginPath(); ctx.moveTo(lx,ly+lr*2.6); ctx.lineTo(lx,ly-lr*0.4); ctx.stroke();
+    paperLantern(lx,ly-lr-6,lr,-1); }
   // stones already in the house, scaled by distance
   drawStone3D(1045,400,44,1,0.3);
   drawStone3D(748,384,38,0,-0.4);
@@ -693,55 +1016,90 @@ function drawCoverSteal(){
   for(let i=0;i<10;i++){ const a=-0.9+r()*1.8, len=40+r()*64;
     ctx.lineWidth=4; ctx.beginPath(); ctx.moveTo(ix,iy);
     ctx.lineTo(ix+Math.cos(a)*len, iy+Math.sin(a)*len*0.7-24); ctx.stroke(); }
-  ctx.strokeStyle='#082a44'; ctx.lineWidth=8;
-  ctx.font='800 46px "Segoe UI",system-ui,sans-serif';
+  ctx.strokeStyle='#0a1c3c'; ctx.lineWidth=9;
+  ctx.font='800 48px "Segoe UI",system-ui,sans-serif';
   ctx.textAlign='center'; ctx.textBaseline='middle';
-  ctx.strokeText('CLACK!', ix+6, iy-104);
-  text('CLACK!', ix+6, iy-104, 46, '#ffffff');
-  // stakes banner, same words as the sheet view
+  ctx.strokeText('CLACK!', ix+6, iy-108);
+  text('CLACK!', ix+6, iy-108, 48, '#fff6e0');
+  // stakes banner: a wooden festival sign, same words as the sheet view
   const bx=198, by=150;
-  ctx.fillStyle='#082a44'; rr(bx-172,by-48,344,96,18); ctx.fill();
-  ctx.strokeStyle='#f2b705'; ctx.lineWidth=4; rr(bx-172,by-48,344,96,18); ctx.stroke();
-  text('SWEEP!', bx, by-18, 44, '#ffd94d');
-  text('GOLD COUNTS — STEAL IT!', bx, by+24, 20, '#ffffff');
+  glowPool(bx,by,210,0.20);
+  const wg2=ctx.createLinearGradient(0,by-48,0,by+48);
+  wg2.addColorStop(0,'#3c2614'); wg2.addColorStop(1,'#241407');
+  ctx.fillStyle=wg2; rr(bx-172,by-48,344,96,14); ctx.fill();
+  ctx.strokeStyle=NIGHT.amber; ctx.lineWidth=4; rr(bx-172,by-48,344,96,14); ctx.stroke();
+  ctx.strokeStyle='rgba(255,217,138,0.5)'; ctx.lineWidth=1.8;
+  rr(bx-163,by-39,326,78,10); ctx.stroke();
+  paperLantern(bx-148,by,13,0); paperLantern(bx+148,by,13,1);
+  text('SWEEP!', bx, by-18, 44, '#ffd98a');
+  text('GOLD COUNTS — STEAL IT!', bx, by+24, 20, '#fff6e0');
 }
 function drawHUD(){
-  ctx.fillStyle='#082a44'; ctx.fillRect(0,0,W,84);
-  text('PEBBLEWICK', 26, 28, 34, '#ffffff', 'left');
+  // festival signboard over the lake: dark timber, lantern-lit title,
+  // painted score plaques, end + stones right — stakes in one glance
+  const wg3=ctx.createLinearGradient(0,0,0,84);
+  wg3.addColorStop(0,'#1c2f4d'); wg3.addColorStop(1,'#0d1d38');
+  ctx.fillStyle=wg3; ctx.fillRect(0,0,W,84);
+  starField(4,80,60,61,0.55);
+  ctx.fillStyle=NIGHT.amber; ctx.fillRect(0,82,W,3);
+  paperLantern(40,30,14,0);
+  text('LANTERNWICK', 64, 28, 33, '#fff6e0', 'left');
   if(G.phase==='aim'||G.phase==='sliding'){
     const who = G.phase==='sliding' ? G.moving.team : G.turn;
-    ctx.fillStyle=TEAMS[who].main; rr(26,50,300,28,14); ctx.fill();
+    const pg=ctx.createLinearGradient(0,50,0,78);
+    pg.addColorStop(0,TEAMS[who].main); pg.addColorStop(1,TEAMS[who].dark);
+    ctx.fillStyle=pg; rr(26,50,300,28,14); ctx.fill();
+    ctx.strokeStyle='rgba(255,217,138,0.75)'; ctx.lineWidth=2; rr(26,50,300,28,14); ctx.stroke();
     text((G.twoPlayer?TEAMS[who].name+' TO THROW':(who===0?'YOUR STONE':'MORAG THROWS'))+
          ' · '+(G.thrown[who]+(G.phase==='aim'?1:0))+' OF '+STONES_PER_END,
-         176, 65, 18, who===1?'#3a2c00':'#ffffff');
-  } else text('the broom decides', 27, 64, 17, '#9fd3ef', 'left', 700);
-  // score centre: big numerals, hammer badge on the side that throws last
+         176, 65, 18, who===1?'#2e1f00':'#ffffff');
+  } else text('sweep by lantern light', 65, 64, 17, '#ffd98a', 'left', 700);
+  // score centre: painted plaques, hammer badge on the side throwing last
   const cx=W/2;
-  ctx.fillStyle=TEAMS[0].main; rr(cx-252,8,222,68,14); ctx.fill();
-  ctx.fillStyle=TEAMS[1].main; rr(cx+30,8,222,68,14); ctx.fill();
-  text('CRIMSON'+(G.hammer===0?' 🔨':''), cx-141, 26, 21, '#ffffff');
-  text(String(G.score[0]), cx-141, 58, 38, '#ffffff');
-  text('GOLD'+(G.hammer===1?' 🔨':''), cx+141, 26, 21, '#3a2c00');
-  text(String(G.score[1]), cx+141, 58, 38, '#3a2c00');
-  text('—', cx, 44, 34, '#ffffff');
+  for(const t of [0,1]){
+    const px=t?cx+30:cx-252;
+    const sg=ctx.createLinearGradient(0,8,0,76);
+    sg.addColorStop(0,TEAMS[t].light); sg.addColorStop(0.35,TEAMS[t].main);
+    sg.addColorStop(1,TEAMS[t].dark);
+    ctx.fillStyle=sg; rr(px,8,222,68,14); ctx.fill();
+    ctx.strokeStyle='rgba(255,240,210,0.85)'; ctx.lineWidth=2.4; rr(px,8,222,68,14); ctx.stroke();
+    paperLantern(px+24,42,11,t); }
+  text('CRIMSON'+(G.hammer===0?' 🔨':''), cx-128, 26, 21, '#ffffff');
+  text(String(G.score[0]), cx-128, 58, 38, '#ffffff');
+  text('GOLD'+(G.hammer===1?' 🔨':''), cx+154, 26, 21, '#2e1f00');
+  text(String(G.score[1]), cx+154, 58, 38, '#2e1f00');
+  text('—', cx, 44, 34, '#ffd98a');
   // end + stones right, chunky
-  text('END '+Math.min(G.end,G.endsTotal)+' / '+G.endsTotal, W-26, 28, 32, '#ffffff', 'right');
+  text('END '+Math.min(G.end,G.endsTotal)+' / '+G.endsTotal, W-26, 28, 32, '#fff6e0', 'right');
   for(let t=0;t<2;t++) for(let i=0;i<STONES_PER_END;i++){
-    ctx.fillStyle = i<stonesLeft(t) ? TEAMS[t].main : 'rgba(255,255,255,0.22)';
+    ctx.fillStyle = i<stonesLeft(t) ? TEAMS[t].main : 'rgba(255,255,255,0.20)';
     ctx.beginPath(); ctx.arc(W-168+i*27, 54+t*20, 8.5, 0, 6.29); ctx.fill();
+    if(i<stonesLeft(t)){ ctx.strokeStyle='rgba(255,240,210,0.7)'; ctx.lineWidth=1.6;
+      ctx.beginPath(); ctx.arc(W-168+i*27, 54+t*20, 8.5, 0, 6.29); ctx.stroke(); }
   }
-  text('stones', W-196, 64, 16, '#9fd3ef', 'right', 700);
+  text('stones', W-196, 64, 16, '#bcd6ea', 'right', 700);
 }
 const buttons=[];
 function button(id,x,y,w,h,label,fill,fg,active){
   buttons.push({id,x,y,w,h});
+  const bg3=ctx.createLinearGradient(0,y,0,y+h);
+  bg3.addColorStop(0,fill); bg3.addColorStop(1,'rgba(10,18,34,0.42)');
   ctx.fillStyle=fill; rr(x,y,w,h,10); ctx.fill();
-  if(active){ ctx.strokeStyle='#ffffff'; ctx.lineWidth=3.5; rr(x+2,y+2,w-4,h-4,8); ctx.stroke(); }
+  ctx.fillStyle=bg3; rr(x,y,w,h,10); ctx.fill();
+  ctx.strokeStyle='rgba(255,217,138,0.65)'; ctx.lineWidth=2; rr(x,y,w,h,10); ctx.stroke();
+  if(active){ ctx.strokeStyle='#fff6e0'; ctx.lineWidth=3.5; rr(x+2,y+2,w-4,h-4,8); ctx.stroke(); }
   text(label,x+w/2,y+h/2+1,19,fg);
 }
 function drawControls(){
   buttons.length=0;
-  ctx.fillStyle='#0d2b3e'; ctx.fillRect(0,648,W,72);
+  // timber deck along the near shore, snow dusted, lantern rule on top
+  const dg=ctx.createLinearGradient(0,648,0,720);
+  dg.addColorStop(0,'#33200f'); dg.addColorStop(1,'#1c1107');
+  ctx.fillStyle=dg; ctx.fillRect(0,648,W,72);
+  ctx.strokeStyle='rgba(0,0,0,0.45)'; ctx.lineWidth=2;
+  for(let i=1;i<10;i++){ ctx.beginPath(); ctx.moveTo(i*128,650); ctx.lineTo(i*128,720); ctx.stroke(); }
+  ctx.fillStyle=NIGHT.amber; ctx.fillRect(0,646,W,3);
+  ctx.fillStyle='rgba(220,235,245,0.75)'; ctx.fillRect(0,644,W,2);
   if(G.phase==='menu'){
     button('start', 430,660,200,48,'▶  PLAY vs MORAG','#27ae60','#ffffff');
     button('two', 648,660,170,48,'2 PLAYERS','#2e86c1','#ffffff');
@@ -803,34 +1161,45 @@ function drawControls(){
 }
 function drawBanner(){
   if(G.phase==='banner' && G.banner){
-    ctx.fillStyle='rgba(8,42,68,0.90)'; rr(150,252,660,170,22); ctx.fill();
-    ctx.strokeStyle=G.banner.team>=0?TEAMS[G.banner.team].main:'#ffffff'; ctx.lineWidth=6; rr(150,252,660,170,22); ctx.stroke();
-    text(G.banner.title, 480, 318, 56, '#ffffff');
-    text(G.banner.sub, 480, 374, 25, '#cfeafb', 'center', 600);
+    // the score announced on a lantern-lit timber sign over the house
+    glowPool(480,337,430,0.22);
+    const bg4=ctx.createLinearGradient(0,252,0,422);
+    bg4.addColorStop(0,'rgba(48,30,15,0.96)'); bg4.addColorStop(1,'rgba(28,17,7,0.96)');
+    ctx.fillStyle=bg4; rr(150,252,660,170,18); ctx.fill();
+    ctx.strokeStyle=G.banner.team>=0?TEAMS[G.banner.team].main:NIGHT.amber;
+    ctx.lineWidth=6; rr(150,252,660,170,18); ctx.stroke();
+    ctx.strokeStyle='rgba(255,217,138,0.55)'; ctx.lineWidth=2; rr(162,264,636,146,14); ctx.stroke();
+    paperLantern(196,337,20,G.banner.team>=0?G.banner.team:-1);
+    paperLantern(764,337,20,G.banner.team>=0?1-G.banner.team:-1);
+    text(G.banner.title, 480, 318, 56, '#fff6e0');
+    text(G.banner.sub, 480, 374, 25, '#ffd98a', 'center', 600);
   }
   if(G.phase==='menu'){
-    ctx.fillStyle='rgba(13,43,62,0.86)'; rr(270,150,740,330,22); ctx.fill();
-    ctx.strokeStyle='#f2c14e'; ctx.lineWidth=5; rr(270,150,740,330,22); ctx.stroke();
-    text('PEBBLEWICK', W/2, 212, 64, '#ffffff');
-    text('the broom decides how far the stone believes', W/2, 256, 24, '#ffd94d', 'center', 600);
-    text('Six ends against Skip Morag. Aim the broom, pick the turn,', W/2, 306, 22, '#eaf6fd', 'center', 600);
+    ctx.fillStyle='rgba(10,24,48,0.90)'; rr(270,150,740,330,20); ctx.fill();
+    ctx.strokeStyle=NIGHT.amber; ctx.lineWidth=5; rr(270,150,740,330,20); ctx.stroke();
+    paperLantern(336,222,24,0); paperLantern(944,222,24,1);
+    text('LANTERNWICK', W/2, 212, 64, '#fff6e0');
+    text('sweep by lantern light — the longest-night bonspiel', W/2, 256, 24, '#ffd98a', 'center', 600);
+    text('Six ends against Skip Morag on the frozen lake. Aim the broom,', W/2, 306, 22, '#eaf6fd', 'center', 600);
     text('throw a touch light — then sweep it home before the brooms tire.', W/2, 338, 22, '#eaf6fd', 'center', 600);
     text('Only the side closest to the button scores. Hammer 🔨 throws last.', W/2, 378, 22, '#eaf6fd', 'center', 600);
     text('Career: '+save.wins+' wins · '+save.losses+' losses · best margin '+save.bestMargin,
-         W/2, 428, 20, '#9fd3ef', 'center', 700);
+         W/2, 428, 20, '#bcd6ea', 'center', 700);
   }
   if(G.phase==='over'){
-    ctx.fillStyle='rgba(13,43,62,0.88)'; rr(290,190,700,280,22); ctx.fill();
-    ctx.strokeStyle=TEAMS[G.winner].main; ctx.lineWidth=6; rr(290,190,700,280,22); ctx.stroke();
+    ctx.fillStyle='rgba(10,24,48,0.92)'; rr(290,190,700,280,20); ctx.fill();
+    ctx.strokeStyle=TEAMS[G.winner].main; ctx.lineWidth=6; rr(290,190,700,280,20); ctx.stroke();
+    paperLantern(356,268,22,G.winner); paperLantern(924,268,22,1-G.winner);
     text(G.twoPlayer ? TEAMS[G.winner].name+' WINS!' : (G.winner===0?'YOU WIN THE BONSPIEL!':'MORAG TAKES IT'),
-         W/2, 268, 50, '#ffffff');
-    text('CRIMSON '+G.score[0]+' — '+G.score[1]+' GOLD', W/2, 332, 40, '#ffd94d');
+         W/2, 268, 50, '#fff6e0');
+    text('CRIMSON '+G.score[0]+' — '+G.score[1]+' GOLD', W/2, 332, 40, '#ffd98a');
     text(G.twoPlayer?'Well swept, both of you.':'Career: '+save.wins+' wins · '+save.losses+' losses · best margin '+save.bestMargin,
          W/2, 392, 21, '#cfeafb', 'center', 600);
   }
   if(G.message && G.msgT>0){
-    ctx.fillStyle='rgba(13,43,62,0.85)'; rr(W/2-380,96,760,44,12); ctx.fill();
-    text(G.message, W/2, 119, 21, '#ffffff');
+    ctx.fillStyle='rgba(28,17,7,0.92)'; rr(W/2-380,96,760,44,12); ctx.fill();
+    ctx.strokeStyle='rgba(255,184,77,0.8)'; ctx.lineWidth=2.4; rr(W/2-380,96,760,44,12); ctx.stroke();
+    text(G.message, W/2, 119, 21, '#fff6e0');
   }
 }
 function draw(){

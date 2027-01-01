@@ -1,10 +1,13 @@
-# DOSSIER — PEBBLEWICK
+# DOSSIER — LANTERNWICK
 
-**PEBBLEWICK — the broom decides how far the stone believes.**
+**LANTERNWICK — sweep by lantern light.**
 A complete, original, top-down curling game in one static HTML file
 (`game/index.html`, canvas 2D, no libraries, no network). Open it in a
 desktop browser and play; `main.ts` (Node 22) hands `game/` and
-`screenshots/` to the judge with the vendored kit library.
+`screenshots/` to the judge with the vendored kit library. The match is a
+longest-night bonspiel on a frozen mountain lake: paper lanterns, string
+lights, pine shore, snow banks and a log clubhouse behind the house — one
+lantern-lit world across the cover, the sheet, and every banner.
 
 ## The one rule
 
@@ -49,15 +52,19 @@ make that decision visible in every frame.
   hogged/free-guard calls, scoring chime, win/lose fanfare. No audio files.
 - **Persistence**: career wins/losses, best margin and mute choice in
   `localStorage` (versioned key, defensive load).
-- **Presentation**: bright club rink, bobble-hat crowd along both boards,
-  chunky vector curlers drawn in code, ice spray while sweeping, impact
-  bursts, floating calls, confetti on a scored end. Screenshots are staged
-  with `?shot=1..4` through the game's own renderer and physics constants:
-  sweeping a draw home, aiming with the curl preview, a takeout impact, and
-  the end-scored banner with the hammer passing.
+- **Presentation**: one cohesive night world drawn in code — indigo sky,
+  moon, snow-capped ridge and pine shore behind the cover frame; teal lake
+  ice with frost cracks, trapped bubbles and lantern reflections on the
+  sheet; adult sweepers in festival kit (scarves, beanies, shaded jackets)
+  with ice spray while sweeping, impact bursts, floating calls, confetti
+  on a scored end, timber signboards for score and stakes. Screenshots are
+  staged with `?shot=1..4` through the game's own renderer and physics
+  constants: the ground-level steal under the lanterns, aiming with the
+  curl preview, a takeout impact, and the end-scored banner with the
+  hammer passing.
 
 ## Originality
 
-Pebblewick, Skip Morag, the art, the sound and the code were made for this
+Lanternwick, Skip Morag, the art, the sound and the code were made for this
 entry. Curling's rules and shot names are the sport's own; nothing is copied
 from any commercial game. MIT licensed.
